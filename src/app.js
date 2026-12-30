@@ -2068,7 +2068,8 @@ function setWiki(info, entries, dirMap) {
   editing = false;
   document.body.classList.remove('editing');
   resetEditor();
-  $('wikiName').textContent = wiki.name;
+  $('wikiName').title = wiki.name;
+  $('wikiName').setAttribute('aria-label', wiki.name);
   $('search').disabled = false;
   $('filter').value = '';
   updateBar();

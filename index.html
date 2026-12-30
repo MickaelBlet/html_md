@@ -500,7 +500,8 @@ button:has(> .i) { display: inline-flex; align-items: center; justify-content: c
 /* ---------- Top bar ---------- */
 .bar { flex: none; z-index: 3; display: flex; gap: 8px 12px; align-items: center;
   padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.bar h1 { font-size: 17px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.bar h1 { margin: 0; display: flex; }
+.bar h1 .logo { width: 28px; height: 28px; }
 .group { display: flex; gap: 6px; align-items: center; }
 .end { margin-left: auto; }
 #menu { display: none; }
@@ -870,7 +871,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
 </svg>
 <header class="bar">
   <button id="menu" class="icon" aria-label="Pages" title="Pages" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
-  <h1 id="wikiName">Markdown wiki</h1>
+  <h1 id="wikiName" title="Markdown wiki" aria-label="Markdown wiki"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="3" fill="#0b6470"/><path d="M7 21V11l4 5 4-5v10M21 11v9M18 17l3 3 3-3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h1>
   <button id="open" class="primary" popovertarget="openMenu" aria-haspopup="menu" title="Open"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>Open</span><svg class="i caret" aria-hidden="true"><use href="#i-chev"/></svg></button>
   <input id="dirInput" type="file" webkitdirectory multiple hidden>
   <div id="searchBox" role="search">
@@ -30898,7 +30899,8 @@ function setWiki(info, entries, dirMap) {
   editing = false;
   document.body.classList.remove('editing');
   resetEditor();
-  $('wikiName').textContent = wiki.name;
+  $('wikiName').title = wiki.name;
+  $('wikiName').setAttribute('aria-label', wiki.name);
   $('search').disabled = false;
   $('filter').value = '';
   updateBar();

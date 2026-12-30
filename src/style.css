@@ -39,7 +39,8 @@ button:has(> .i) { display: inline-flex; align-items: center; justify-content: c
 /* ---------- Top bar ---------- */
 .bar { flex: none; z-index: 3; display: flex; gap: 8px 12px; align-items: center;
   padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.bar h1 { font-size: 17px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.bar h1 { margin: 0; display: flex; }
+.bar h1 .logo { width: 28px; height: 28px; }
 .group { display: flex; gap: 6px; align-items: center; }
 .end { margin-left: auto; }
 #menu { display: none; }
