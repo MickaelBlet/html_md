@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Browse a folder of Markdown files as a wiki: page tree, breadcrumbs, table of contents, backlinks, full-text search.
+- Wiki links `[[Page]]`, `[[path/page.md|Label]]`, `[[Page#Heading]]`; links to missing pages create them.
+- Includes: `![[page.md]]`, `![[page.md#Heading]]`, `![[page.md|Title]]`, with heading levels shifted and loops detected.
+- Editor (CodeMirror 5) with live preview (tabs on phones), list continuation, Tab indentation, Ctrl+B / Ctrl+I.
+- VS Code shortcuts and selections in the editor: Alt+Click and Ctrl+Alt+↑ / ↓ add cursors, Shift+Alt+drag selects a column, Ctrl+D / Ctrl+Shift+L select occurrences, Alt+↑ / ↓ and Shift+Alt+↑ / ↓ move and copy lines, Ctrl+Shift+K, Ctrl+L, Ctrl+Enter, Ctrl+/, find (Ctrl+F) and replace (Ctrl+H), go to line (Ctrl+G), folding; line numbers, Markdown colouring, closing brackets, undo history per page.
+- Preview that follows the cursor of the editor, and scrolls with it (setting *Preview follows the cursor*).
+- Writing to the folder in Chromium browsers (File System Access API), with a warning when a file was changed by another program; other browsers keep changes in the page and download them as a `.zip`.
+- New, rename / move and delete pages; new empty wiki; drop a folder or files on the page.
+- Optional storage of a wiki in the browser (IndexedDB); reopening the last folder.
+- GitHub Flavored Markdown, footnotes, code colouring (highlight.js), diagrams (Mermaid), maths (KaTeX).
+- Alignment: table columns (`:-:`, `--:`), and HTML `align="center|right"`, `<center>` and `text-align` styles, also around tables.
+- Editor toolbar: bold, italic, heading, links, lists, quote, code, table.
+- Images and files added from the toolbar, by pasting or by dropping them on the editor, stored in `images/` or `files/` beside the page, with a link inserted.
+- Mermaid diagram editor with live preview and templates; edits the block under the cursor.
+- Diagram editor: snippets for each kind of diagram, flowchart direction, zoom and pan, last good drawing kept on errors with the faulty line selectable, click to select the source, rename in place, and for flowcharts add linked node, change shape, delete and Shift+drag to link.
+- draw.io diagrams: `![[file.drawio]]`, one page with `#Page name` or `#2`, a width with `|400`, rendered offline by the bundled draw.io viewer (dark theme); `.drawio` files open as diagrams; links in diagrams open web pages in a new tab and wiki pages in place; creating and editing diagrams in draw.io opened over the page (editor toolbar button, pencil on diagrams) with pages turned off, saved into the wiki; draw.io address in the settings (default `https://embed.diagrams.net/`, or a self-hosted draw.io).
+- Rename or move images and diagrams (button over them, or *Rename / move* on the file), with every link of the pages updated.
+- Edit button on diagrams in page view, also for diagrams of included pages.
+- Headings of the current page listed under it in the page list.
+- Resizable page list, editor and table of contents; page list and table of contents can be hidden; full-width pages; layout remembered.
+- Light and dark themes; English, French, German, Spanish, Italian, Portuguese and Dutch.
