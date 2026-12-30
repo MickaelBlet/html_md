@@ -12,6 +12,7 @@ const TEXTS = [
   ['Close', 'Fermer', 'Schließen', 'Cerrar', 'Chiudi', 'Fechar', 'Sluiten'],
   // Top bar
   ['Pages', 'Pages', 'Seiten', 'Páginas', 'Pagine', 'Páginas', "Pagina's"],
+  ['Open', 'Ouvrir', 'Öffnen', 'Abrir', 'Apri', 'Abrir', 'Openen'],
   ['Open folder', 'Ouvrir un dossier', 'Ordner öffnen', 'Abrir carpeta', 'Apri cartella', 'Abrir pasta', 'Map openen'],
   ['Search', 'Rechercher', 'Suchen', 'Buscar', 'Cerca', 'Pesquisar', 'Zoeken'],
   ['Search results', 'Résultats de la recherche', 'Suchergebnisse', 'Resultados de la búsqueda', 'Risultati della ricerca', 'Resultados da pesquisa', 'Zoekresultaten'],

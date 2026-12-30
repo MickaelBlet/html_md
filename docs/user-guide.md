@@ -2,11 +2,13 @@
 
 ## Open a wiki
 
+These choices are on the start screen, and in the **Open** menu of the top bar.
+
 - **Open folder**: choose a folder that contains Markdown files (`.md`). Sub-folders are included.
-  - In Chrome, Edge and other Chromium browsers, the browser asks for permission to edit the files: **Save** then writes into the folder. The next time, **Reopen “folder”** on the start screen opens it again.
+  - In Chrome, Edge and other Chromium browsers, the browser asks for permission to edit the files: **Save** then writes into the folder. The next time, **Reopen “folder”** opens it again.
   - In Firefox and Safari, the folder is read once. Changes stay in the page; use **Download .zip** (whole wiki) or the download button of a page.
 - **Open .zip**: open a `.zip` file of the wiki (stored or deflated entries; not encrypted, not ZIP64). If every file is in one top folder, that folder is the wiki's name.
-  - In Chromium browsers, **Save** writes the whole wiki back into the `.zip` file (files that are not already compressed are deflated), with a warning when it was changed by another program. **Reopen** on the start screen opens it again.
+  - In Chromium browsers, **Save** writes the whole wiki back into the `.zip` file (files that are not already compressed are deflated), with a warning when it was changed by another program. **Reopen** opens it again.
   - In Firefox and Safari, the `.zip` is read once; use **Download .zip** to keep the changes.
 - **Drop** a folder, a `.zip` file, or Markdown files, anywhere on the page.
 - **New empty wiki** starts a wiki in the page, with one page.

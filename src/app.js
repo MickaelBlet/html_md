@@ -2163,7 +2163,7 @@ async function openFolder() {
   const dir = await showDirectoryPicker({ id: 'html_md', mode: 'readwrite' });
   await loadDir(dir);
 }
-$('open').onclick = $('open2').onclick = () => openFolder().catch(fail);
+$('open2').onclick = () => openFolder().catch(fail);
 $('dirInput').onchange = () => {
   const { list, name } = fromPicked($('dirInput').files);
   $('dirInput').value = '';
@@ -2183,8 +2183,10 @@ $('blank').onclick = () => {
 
 async function showReopen() {
   const dir = window.showDirectoryPicker && await idbGet('dir').catch(() => null);
-  $('reopen').hidden = !dir;
-  if (dir) $('reopen').lastChild.textContent = t('Reopen “{name}”', { name: dir.name });
+  for (const id of ['reopen', 'mReopen']) {
+    $(id).hidden = !dir;
+    if (dir) $(id).lastChild.textContent = t('Reopen “{name}”', { name: dir.name });
+  }
 }
 $('reopen').onclick = async () => {
   try {
@@ -2757,6 +2759,31 @@ if ('popover' in HTMLElement.prototype) {
   document.addEventListener('click', e => { if (!$('settings').contains(e.target)) $('settings').classList.remove('open'); });
 }
 window.addEventListener('resize', placeSettings);
+
+// Open menu in the top bar: the same choices as the welcome screen, under the button.
+function placeOpenMenu() {
+  const r = $('open').getBoundingClientRect(), s = $('openMenu').style;
+  s.top = r.bottom + 6 + 'px'; s.left = Math.max(8, r.left) + 'px';
+}
+function closeOpenMenu() { $('openMenu').hidePopover?.(); $('openMenu').classList.remove('open'); }
+if ('popover' in HTMLElement.prototype) {
+  $('openMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open') placeOpenMenu(); });
+  $('openMenu').addEventListener('toggle', e => { if (e.newState === 'open') $('mOpen').focus(); });
+} else {
+  $('openMenu').removeAttribute('popover');
+  $('open').onclick = e => { e.stopPropagation(); placeOpenMenu(); $('openMenu').classList.toggle('open'); };
+  document.addEventListener('click', e => { if (!$('openMenu').contains(e.target)) closeOpenMenu(); });
+}
+window.addEventListener('resize', () => { if ($('openMenu').matches(':popover-open, .open')) placeOpenMenu(); });
+$('openMenu').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const items = [...$('openMenu').querySelectorAll('button:not([hidden])')];
+  const i = items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+  items[(i + items.length) % items.length].focus();
+});
+for (const [id, src] of [['mOpen', 'open2'], ['mReopen', 'reopen'], ['mZip', 'openZip'], ['mBlank', 'blank']])
+  $(id).addEventListener('click', () => { closeOpenMenu(); $(src).click(); });
 
 // Theme: follows the system until a choice is made here. The button offers the other theme.
 const darkSystem = matchMedia('(prefers-color-scheme: dark)');
