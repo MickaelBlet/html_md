@@ -12,7 +12,7 @@ Everything runs in the browser. Your files are never uploaded.
 
 Download `index.html` and double-click it. This single file contains everything (styles, scripts, libraries), so there is nothing to install and it works offline.
 
-Click **Open folder** and choose a folder of `.md` files, or drop it on the page. To try it, open [`docs/example-wiki`](docs/example-wiki).
+Click **Open folder** and choose a folder of `.md` files, or drop it on the page (a `.zip` of the wiki works too). To try it, open [`docs/example-wiki`](docs/example-wiki).
 
 | Browser | Opening a folder | Saving |
 | --- | --- | --- |

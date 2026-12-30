@@ -1,8 +1,11 @@
 'use strict';
 /* Markdown wiki: browse and edit a folder of Markdown files, entirely in the page.
 
-   wiki     { kind, name, dir? }  kind 'fs': a folder opened with write access (File System Access API, Chromium);
-                                  kind 'mem': files read once (other browsers, empty or kept wiki), changes stay in the page.
+   wiki     { kind, name, dir?, zip?, top?, mtime?, touched? }
+            kind 'fs': a folder opened with write access (File System Access API, Chromium);
+            kind 'zip': a .zip file opened with a file handle (Chromium): read into memory, rewritten whole on save;
+              top: folder of the .zip that holds the wiki ('' = none); touched: files added, renamed or deleted since the last save;
+            kind 'mem': files read once (other browsers, empty or kept wiki), changes stay in the page.
    files    Map path -> entry. Paths are relative to the wiki root, separated by '/'.
    entry    { path, file?, handle?, url?, text?, base?, crlf?, mtime? }
             text: current Markdown text (Markdown files only, with \n line ends);
@@ -55,6 +58,7 @@ function slug(text) {
 }
 const isDirty = e => e.text != null && e.text !== e.base;
 const dirtyEntries = () => [...files.values()].filter(isDirty);
+const unsaved = () => !!wiki && (dirtyEntries().length > 0 || !!wiki.touched);
 const pages = () => [...files.keys()].filter(p => MD.test(p));
 
 let statusTimer = 0;
@@ -1115,7 +1119,7 @@ async function putFile(p, blob) {
   const old = files.get(p);
   if (old?.url) URL.revokeObjectURL(old.url);
   files.set(p, e);
-  keepSoon();
+  touch();
   return e;
 }
 function pickFiles(accept) {
@@ -2057,7 +2061,7 @@ function setWiki(info, entries, dirMap) {
 }
 
 function confirmDiscard() {
-  return !wiki || !dirtyEntries().length || (wiki.kind === 'mem' && keeping)
+  return !unsaved() || (wiki.kind === 'mem' && keeping)
     || confirm(t('Some changes are not saved. Open another wiki anyway?'));
 }
 
@@ -2089,6 +2093,65 @@ function fromPicked(fileList) {
   return { list, name };
 }
 
+// A .zip file: stored and deflated entries (ZIP64 and encryption are not supported).
+// A single top-level folder becomes the wiki's name and is removed from the paths.
+async function readZip(blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer()), v = new DataView(buf.buffer);
+  let end = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 0xFFFF); i--)
+    if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  if (end < 0) throw new Error(t('Not a valid .zip file.'));
+  const count = v.getUint16(end + 10, true);
+  let p = v.getUint32(end + 16, true);
+  const utf8 = new TextDecoder(), list = [];
+  for (let k = 0; k < count; k++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error(t('Not a valid .zip file.'));
+    const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true);
+    const time = v.getUint16(p + 12, true), date = v.getUint16(p + 14, true);
+    const size = v.getUint32(p + 20, true), nlen = v.getUint16(p + 28, true);
+    const xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true), local = v.getUint32(p + 42, true);
+    const name = utf8.decode(buf.subarray(p + 46, p + 46 + nlen)).replace(/\\/g, '/');
+    p += 46 + nlen + xlen + clen;
+    if (name.endsWith('/')) continue;
+    if (flags & 1) throw new Error(t('Encrypted .zip files are not supported.'));
+    if (method !== 0 && method !== 8) throw new Error(t('Unsupported compression in the .zip file.'));
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    const raw = buf.subarray(start, start + size);
+    const mtime = new Date(1980 + (date >> 9), (date >> 5 & 15) - 1, date & 31, time >> 11, time >> 5 & 63, (time & 31) * 2).getTime();
+    list.push({ name, raw, method, mtime });
+  }
+  const parts = list.map(x => x.name.split('/').filter(Boolean));
+  const top = parts.length && parts.every(s => s.length > 1 && s[0] === parts[0][0]) ? parts[0][0] : null;
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const rel = top ? parts[i].slice(1) : parts[i];
+    if (!rel.length || rel.some(s => s.startsWith('.') || SKIP.has(s) || s === '__MACOSX')) continue;
+    const { raw, method, mtime } = list[i];
+    const data = method === 8 ? new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')) : null;
+    const body = data ? await new Response(data).blob() : new Blob([raw]);
+    out.push({ path: rel.join('/'), file: new File([body], rel.at(-1), { lastModified: mtime }) });
+  }
+  return { list: out, top: top ?? '', name: top || blob.name.replace(/\.zip$/i, '') || t('Wiki') };
+}
+
+// A .zip file, written back on save when it comes with a handle (Chromium), otherwise read once ('mem').
+async function loadZip(blob, handle) {
+  status(t('Reading “{name}”…', { name: blob.name }));
+  const { list, name, top } = await readZip(blob);
+  if (!list.some(x => MD.test(x.path))) { status(t('No Markdown file in the .zip file.'), true); return; }
+  if (!handle) { await loadFiles(list, name); return; }
+  const entries = await Promise.all(list.map(({ path, file }) => entryFrom(path, file)));
+  setWiki({ kind: 'zip', name, zip: handle, top, mtime: blob.lastModified }, entries);
+  status(t('Pages: {n}', { n: pages().length }));
+  idbSet('dir', handle).then(showReopen).catch(() => {});
+}
+async function openZip() {
+  if (!confirmDiscard()) return;
+  if (!window.showOpenFilePicker) { $('zipInput').click(); return; }
+  const [h] = await showOpenFilePicker({ id: 'html_md_zip', types: [{ description: 'Zip', accept: { 'application/zip': ['.zip'] } }] });
+  await loadZip(await h.getFile(), h);
+}
+
 async function openFolder() {
   if (!confirmDiscard()) return;
   if (!window.showDirectoryPicker) { $('dirInput').click(); return; }
@@ -2100,6 +2163,12 @@ $('dirInput').onchange = () => {
   const { list, name } = fromPicked($('dirInput').files);
   $('dirInput').value = '';
   loadFiles(list, name).catch(fail);
+};
+$('openZip').onclick = () => openZip().catch(fail);
+$('zipInput').onchange = () => {
+  const f = $('zipInput').files[0];
+  $('zipInput').value = '';
+  if (f) loadZip(f).catch(fail);
 };
 $('blank').onclick = () => {
   if (!confirmDiscard()) return;
@@ -2116,11 +2185,11 @@ $('reopen').onclick = async () => {
   try {
     const dir = await idbGet('dir');
     if (!dir || await dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
-    await loadDir(dir);
+    if (dir.kind === 'file') await loadZip(await dir.getFile(), dir); else await loadDir(dir);
   } catch (e) { fail(e); }
 };
 
-// Drop a folder (or Markdown files) anywhere on the page.
+// Drop a folder, a .zip file or Markdown files anywhere on the page.
 // Files dropped on the editor are added to the wiki and linked from the page instead.
 const onEditor = e => editing && $('source').contains(e.target);
 document.addEventListener('dragover', e => {
@@ -2154,7 +2223,9 @@ document.addEventListener('drop', async e => {
       if (h?.kind === 'directory') {
         if (await h.requestPermission({ mode: 'readwrite' }) === 'granted') return await loadDir(h);
       }
+      if (h?.kind === 'file' && /\.zip$/i.test(h.name)) return await loadZip(await h.getFile(), h);
     }
+    if (plain.length === 1 && /\.zip$/i.test(plain[0].name)) return await loadZip(plain[0]);
     if (entries.length === 1 && entries[0].isDirectory) {
       const list = await readEntries(entries[0], '');
       return await loadFiles(list, entries[0].name);
@@ -2213,6 +2284,7 @@ async function removeFile(p) {
 }
 
 async function saveAll() {
+  if (wiki?.kind === 'zip') { await saveZip(); return; }
   if (wiki?.kind !== 'fs') { if (current && files.get(current)?.text != null) downloadPage(); return; }
   const list = dirtyEntries();
   if (!list.length) { status(t('Nothing to save.')); return; }
@@ -2226,6 +2298,27 @@ async function saveAll() {
   if (n) status(t('Files saved: {n}', { n }));
 }
 $('save').onclick = () => saveAll().catch(fail);
+
+// The whole wiki is written back into its .zip file, in the folder it was found in.
+async function saveZip() {
+  if (!unsaved()) { status(t('Nothing to save.')); return; }
+  const h = wiki.zip, opts = { mode: 'readwrite' };
+  if (await h.queryPermission(opts) !== 'granted' && await h.requestPermission(opts) !== 'granted') return;
+  const disk = await h.getFile().catch(() => null);
+  if (disk && disk.lastModified !== wiki.mtime
+    && !confirm(t('{path} was changed by another program since it was opened. Overwrite it?', { path: h.name }))) return;
+  const list = dirtyEntries();
+  const blob = await zipBlob(await zipItems(wiki.top ? wiki.top + '/' : ''));
+  const w = await h.createWritable();
+  await w.write(blob);
+  await w.close();
+  wiki.mtime = (await h.getFile()).lastModified;
+  wiki.touched = false;
+  for (const e of list) { e.base = e.text; changed(e.path); }
+  updateBar();
+  renderCrumbs();
+  status(t('Files saved: {n}', { n: files.size }));
+}
 
 // When the page comes back to the front, pages changed by another program are read again (unless edited here).
 let refreshing = false;
@@ -2277,7 +2370,7 @@ async function createPage(p) {
   }
   files.set(p, e);
   for (let d = dirOf(p); d; d = dirOf(d)) openDirs.add(d);
-  keepSoon();
+  touch();
   updateBar();
   go(p);
   renderTree();
@@ -2307,7 +2400,7 @@ $('rename').onclick = async () => {
     }
     files.delete(current);
     files.set(p, ne);
-    keepSoon();
+    touch();
     const links = pages().filter(x => linksOf(x).has(current)).length;
     status(links ? t('Renamed. Pages still linking to the old name: {n}', { n: links }) : t('Renamed.'));
     linkCache.clear();
@@ -2396,7 +2489,7 @@ $('delete').onclick = async () => {
     }
     files.delete(current);
     if (e.url) URL.revokeObjectURL(e.url);
-    keepSoon();
+    touch();
     updateBar();
     setEditing(false, true);
     const p = defaultPage();
@@ -2411,32 +2504,49 @@ function downloadPage() {
 }
 $('download').onclick = downloadPage;
 
-// The whole wiki as a .zip file (stored, not compressed: Markdown is small and images are compressed already).
+// The whole wiki as a .zip file. Files already compressed (images, archives...) are stored, the others deflated.
 const CRC = (() => {
   const tbl = new Uint32Array(256);
   for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tbl[n] = c >>> 0; }
   return tbl;
 })();
 function crc32(b) { let c = ~0; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; }
-function zipBlob(items) {
+const PACKED = /\.(png|jpe?g|gif|webp|avif|zip|gz|7z|rar|pdf|mp[34]|m4a|ogg|webm|docx|xlsx|pptx|odt|woff2?)$/i;
+async function deflate(data) {
+  const out = await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+  return new Uint8Array(out);
+}
+// Every file of the wiki, as { name, data } with name under prefix ('' or 'folder/').
+async function zipItems(prefix) {
+  const enc = new TextEncoder(), items = [];
+  for (const e of [...files.values()].sort((a, b) => collator.compare(a.path, b.path)))
+    items.push({ name: prefix + e.path, data: e.text != null ? enc.encode(toDisk(e)) : new Uint8Array(await e.file.arrayBuffer()) });
+  return items;
+}
+async function zipBlob(items) {
   const enc = new TextEncoder(), parts = [], central = [];
   const d = new Date(), time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1;
   const date = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
   let offset = 0;
   for (const { name, data } of items) {
     const n = enc.encode(name), crc = crc32(data);
+    let body = data, method = 0;
+    if (data.length > 64 && !PACKED.test(name) && window.CompressionStream) {
+      const z = await deflate(data);
+      if (z.length < data.length) { body = z; method = 8; }
+    }
     const h = new DataView(new ArrayBuffer(30));
-    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, method, true);
     h.setUint16(10, time, true); h.setUint16(12, date, true); h.setUint32(14, crc, true);
-    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true);
-    parts.push(h, n, data);
+    h.setUint32(18, body.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true);
+    parts.push(h, n, body);
     const c = new DataView(new ArrayBuffer(46));
     c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
-    c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
-    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, n.length, true);
+    c.setUint16(10, method, true); c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+    c.setUint32(20, body.length, true); c.setUint32(24, data.length, true); c.setUint16(28, n.length, true);
     c.setUint32(42, offset, true);
     central.push(c, n);
-    offset += 30 + n.length + data.length;
+    offset += 30 + n.length + body.length;
   }
   const size = central.reduce((s, x) => s + x.byteLength, 0);
   const end = new DataView(new ArrayBuffer(22));
@@ -2446,21 +2556,19 @@ function zipBlob(items) {
 }
 $('zip').onclick = async () => {
   try {
-    const enc = new TextEncoder(), root = wiki.name.replace(/[\\/:*?"<>|]/g, '_');
-    const items = [];
-    for (const e of [...files.values()].sort((a, b) => collator.compare(a.path, b.path)))
-      items.push({ name: root + '/' + e.path, data: e.text != null ? enc.encode(toDisk(e)) : new Uint8Array(await e.file.arrayBuffer()) });
-    download(zipBlob(items), root + '.zip');
+    const root = wiki.name.replace(/[\\/:*?"<>|]/g, '_');
+    download(await zipBlob(await zipItems(root + '/')), root + '.zip');
   } catch (err) { fail(err); }
 };
 
 function updateBar() {
   const n = wiki ? dirtyEntries().length : 0;
-  $('save').hidden = wiki?.kind !== 'fs';
-  $('save').disabled = !n;
+  $('save').hidden = wiki?.kind !== 'fs' && wiki?.kind !== 'zip';
+  $('save').disabled = !n && !wiki?.touched;
   $('saveCount').textContent = n || '';
   $('zip').hidden = !wiki;
   $('mode').textContent = !wiki ? '' : wiki.kind === 'fs' ? t('Folder “{name}”: changes are written to your files when you save.', { name: wiki.name })
+    : wiki.kind === 'zip' ? t('File “{name}”: changes are written into the .zip file when you save.', { name: wiki.zip.name })
     : keeping ? t('Changes stay in this browser. Download the wiki as a .zip file to keep a copy.')
       : t('Changes stay in this page only. Download the wiki as a .zip file to keep them.');
 }
@@ -2472,7 +2580,7 @@ $('page').addEventListener('click', e => {
 });
 
 window.addEventListener('beforeunload', e => {
-  if (wiki && dirtyEntries().length && !(wiki.kind === 'mem' && keeping)) e.preventDefault();
+  if (unsaved() && !(wiki.kind === 'mem' && keeping)) e.preventDefault();
 });
 
 document.addEventListener('keydown', e => {
@@ -2512,6 +2620,11 @@ const idbSet = (k, v) => idbDo('readwrite', s => s.put(v, k));
 const idbDel = k => idbDo('readwrite', s => s.delete(k));
 
 let keepTimer = 0;
+// Files added, renamed or deleted: a .zip must be written again.
+function touch() {
+  if (wiki?.kind === 'zip') { wiki.touched = true; updateBar(); }
+  keepSoon();
+}
 function keepSoon() {
   if (!keeping || wiki?.kind !== 'mem') return;
   clearTimeout(keepTimer);

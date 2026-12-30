@@ -102,9 +102,11 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
       <div class="choices">
         <button id="open2" class="primary"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Open folder</button>
         <button id="reopen" hidden><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span></span></button>
+        <button id="openZip"><svg class="i" aria-hidden="true"><use href="#i-zip"/></svg>Open .zip</button>
+        <input id="zipInput" type="file" accept=".zip,application/zip" hidden>
         <button id="blank"><svg class="i" aria-hidden="true"><use href="#i-add"/></svg>New empty wiki</button>
       </div>
-      <p class="hint">You can also drop a folder or Markdown files on this page.</p>
+      <p class="hint">You can also drop a folder, a .zip file or Markdown files on this page.</p>
       <p class="hint" id="roNote" hidden>This browser cannot write to your folders: changes stay in this page until you download them.</p>
     </section>
 
