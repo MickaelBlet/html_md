@@ -105,13 +105,13 @@ The toolbar above the text inserts formatting: bold, italic, heading (each click
 
 ### Diagrams
 
-The diagram button opens the Mermaid editor: the source on the left, a live preview on the right. **Start from a template** offers flowchart, sequence, class, state, entity relationship, Gantt, pie and mind map diagrams. With the cursor inside a ` ```mermaid ` block, the editor opens that block and **Apply** replaces it; otherwise **Insert** adds a new block. Ctrl+Enter applies, Tab indents.
+The diagram button opens the Mermaid editor: the source on the left, a live preview on the right. **Start from a template** offers flowchart, sequence, class, state, entity relationship, Gantt, pie and mind map diagrams. With the cursor inside a ` ```mermaid ` block, the editor opens that block and **Apply** replaces it; otherwise **Insert** adds a new block. Ctrl+Enter applies, Escape closes.
 
 ![Mermaid diagram editor](images/diagram-editor.png)
 
 In page view, the pencil shown when the pointer is over a diagram opens the editor on that diagram, in the page it comes from (an included page too).
 
-- **Source**: buttons above it insert the usual statements of the current kind of diagram (node, link, participant, message, class, state, task…) below the cursor line; for a flowchart, a menu sets the direction.
+- **Source**: the same editor as the pages (line numbers, Mermaid colouring, VS Code shortcuts: Tab indents, Ctrl+/ comments out with `%%`, Ctrl+D, Ctrl+F…); the line of an error is highlighted. Buttons above it insert the usual statements of the current kind of diagram (node, link, participant, message, class, state, task…) below the cursor line; for a flowchart, a menu sets the direction.
 - **Preview**: the wheel zooms, dragging moves the diagram; **−**, **+**, **Fit** (key 0) and **100 %** (key 1) are in the corner. When the source has an error, the last correct drawing stays, dimmed, under the message; click the message to select the faulty line.
 - **On the diagram**: a click selects the element and its source; the nodes named on the cursor line are highlighted. A double-click (or F2) renames a node or a link label in place. In a flowchart, the selected node has a small toolbar: **Add linked node**, **Shape**, **Rename**, **Delete** (also the Delete key while its source is selected); Shift+drag from one node to another links them. Ctrl+Z undoes each change.
 

@@ -129,40 +129,40 @@ body.dropping main { background: color-mix(in srgb, var(--accent) 12%, transpare
 #edTabs { display: none; }
 #source { position: relative; flex: 1; min-height: 0; background: var(--paper); }
 /* CodeMirror, coloured with the theme. */
-#source .CodeMirror { position: absolute; inset: 0; height: auto; background: var(--paper); color: var(--ink);
+:is(#source, #mmdSource) .CodeMirror { position: absolute; inset: 0; height: auto; background: var(--paper); color: var(--ink);
   font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-#source .CodeMirror-lines { padding: 16px 0; }
-#source .CodeMirror pre.CodeMirror-line, #source .CodeMirror pre.CodeMirror-line-like { padding: 0 20px 0 8px; }
-#source .CodeMirror-gutters { background: var(--paper); border-right: 1px solid var(--line); }
-#source .CodeMirror-linenumber { color: var(--soft); opacity: .7; padding: 0 6px 0 10px; }
-#source .CodeMirror-activeline-gutter .CodeMirror-linenumber { opacity: 1; color: var(--ink); }
-#source .CodeMirror-activeline-background { background: color-mix(in srgb, var(--ink) 5%, transparent); }
-#source .CodeMirror-cursor { border-left: 2px solid var(--ink); }
-#source .CodeMirror-secondarycursor { border-left: 2px solid var(--ink); }
-#source .CodeMirror-selected { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-#source .CodeMirror-focused .CodeMirror-selected { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-#source .CodeMirror-line::selection, #source .CodeMirror-line > span::selection, #source .CodeMirror-line > span > span::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-#source .cm-matchhighlight { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 2px; }
-#source .CodeMirror-matchingbracket { color: inherit !important; outline: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); }
-#source .CodeMirror-nonmatchingbracket { color: var(--bad) !important; }
-#source .cm-searching { background: color-mix(in srgb, #f5b400 35%, transparent); }
-#source .CodeMirror-foldmarker { color: var(--accent); text-shadow: none; font-family: inherit; }
-#source .CodeMirror-foldgutter-open, #source .CodeMirror-foldgutter-folded { color: var(--soft); }
-#source .CodeMirror-dialog { background: var(--panel); color: var(--ink); padding: 6px 12px; font: 13px/1.4 system-ui, sans-serif; }
-#source .CodeMirror-dialog-top { border-bottom: 1px solid var(--line); }
-#source .CodeMirror-dialog input { width: 18em; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-#source .CodeMirror-dialog button { min-height: 0; padding: 2px 10px; }
-#source .CodeMirror-search-hint { color: var(--soft); }
-#source .cm-header { color: var(--accent); font-weight: 700; }
-#source .cm-strong { font-weight: 700; }
-#source .cm-em { font-style: italic; }
-#source .cm-strikethrough { text-decoration: line-through; }
-#source .cm-link { color: var(--accent); }
-#source .cm-url, #source .cm-formatting, #source .cm-hr, #source .cm-meta { color: var(--soft); }
-#source .cm-comment { color: var(--edit); }
-#source .cm-quote { color: var(--soft); font-style: italic; }
-#source .cm-tag, #source .cm-attribute, #source .cm-string { color: var(--move); }
-#source .cm-variable-2, #source .cm-variable-3, #source .cm-keyword { color: inherit; }
+:is(#source, #mmdSource) .CodeMirror-lines { padding: 16px 0; }
+:is(#source, #mmdSource) .CodeMirror pre.CodeMirror-line, :is(#source, #mmdSource) .CodeMirror pre.CodeMirror-line-like { padding: 0 20px 0 8px; }
+:is(#source, #mmdSource) .CodeMirror-gutters { background: var(--paper); border-right: 1px solid var(--line); }
+:is(#source, #mmdSource) .CodeMirror-linenumber { color: var(--soft); opacity: .7; padding: 0 6px 0 10px; }
+:is(#source, #mmdSource) .CodeMirror-activeline-gutter .CodeMirror-linenumber { opacity: 1; color: var(--ink); }
+:is(#source, #mmdSource) .CodeMirror-activeline-background { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+:is(#source, #mmdSource) .CodeMirror-cursor { border-left: 2px solid var(--ink); }
+:is(#source, #mmdSource) .CodeMirror-secondarycursor { border-left: 2px solid var(--ink); }
+:is(#source, #mmdSource) .CodeMirror-selected { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+:is(#source, #mmdSource) .CodeMirror-focused .CodeMirror-selected { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+:is(#source, #mmdSource) .CodeMirror-line::selection, :is(#source, #mmdSource) .CodeMirror-line > span::selection, :is(#source, #mmdSource) .CodeMirror-line > span > span::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+:is(#source, #mmdSource) .cm-matchhighlight { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 2px; }
+:is(#source, #mmdSource) .CodeMirror-matchingbracket { color: inherit !important; outline: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); }
+:is(#source, #mmdSource) .CodeMirror-nonmatchingbracket { color: var(--bad) !important; }
+:is(#source, #mmdSource) .cm-searching { background: color-mix(in srgb, #f5b400 35%, transparent); }
+:is(#source, #mmdSource) .CodeMirror-foldmarker { color: var(--accent); text-shadow: none; font-family: inherit; }
+:is(#source, #mmdSource) .CodeMirror-foldgutter-open, :is(#source, #mmdSource) .CodeMirror-foldgutter-folded { color: var(--soft); }
+:is(#source, #mmdSource) .CodeMirror-dialog { background: var(--panel); color: var(--ink); padding: 6px 12px; font: 13px/1.4 system-ui, sans-serif; }
+:is(#source, #mmdSource) .CodeMirror-dialog-top { border-bottom: 1px solid var(--line); }
+:is(#source, #mmdSource) .CodeMirror-dialog input { width: 18em; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+:is(#source, #mmdSource) .CodeMirror-dialog button { min-height: 0; padding: 2px 10px; }
+:is(#source, #mmdSource) .CodeMirror-search-hint { color: var(--soft); }
+:is(#source, #mmdSource) .cm-header { color: var(--accent); font-weight: 700; }
+:is(#source, #mmdSource) .cm-strong { font-weight: 700; }
+:is(#source, #mmdSource) .cm-em { font-style: italic; }
+:is(#source, #mmdSource) .cm-strikethrough { text-decoration: line-through; }
+:is(#source, #mmdSource) .cm-link { color: var(--accent); }
+:is(#source, #mmdSource) .cm-url, :is(#source, #mmdSource) .cm-formatting, :is(#source, #mmdSource) .cm-hr, :is(#source, #mmdSource) .cm-meta { color: var(--soft); }
+:is(#source, #mmdSource) .cm-comment { color: var(--edit); }
+:is(#source, #mmdSource) .cm-quote { color: var(--soft); font-style: italic; }
+:is(#source, #mmdSource) .cm-tag, :is(#source, #mmdSource) .cm-attribute, :is(#source, #mmdSource) .cm-string { color: var(--move); }
+:is(#source, #mmdSource) .cm-variable-2, :is(#source, #mmdSource) .cm-variable-3, :is(#source, #mmdSource) .cm-keyword { color: inherit; }
 #viewPane { min-height: 0; overflow: auto; padding: 24px 32px 60px; }
 #toc { width: var(--toc-w, 230px); overflow: auto; padding: 24px 16px; border-left: 1px solid var(--line); font-size: 13px; }
 #toc h2, #backlinks h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); margin: 0 0 8px; }
@@ -311,9 +311,14 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .mmdsnips:empty { display: none; }
 .mmdsnips button, .mmdsnips select { min-height: 28px; padding: 2px 8px; font-size: 13px; }
 .mmdsnips select { margin-left: auto; }
-#mmdSource { flex: 1; min-height: 0; resize: none; border: 0; margin: 0; padding: 12px 16px; background: var(--paper);
-  font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 4; }
-#mmdSource:focus-visible { outline: none; }
+#mmdSource { position: relative; flex: 1; min-height: 0; background: var(--paper); }
+#mmdSource .CodeMirror-lines { padding: 12px 0; }
+#mmdSource .cm-def, #mmdSource .cm-keyword { color: var(--accent); font-weight: 600; }
+#mmdSource .cm-operator { color: var(--edit); }
+#mmdSource .cm-comment { color: var(--soft); font-style: italic; }
+#mmdSource .cm-number { color: var(--add); }
+#mmdSource .cm-bracket { color: var(--soft); }
+#mmdSource .mmd-errline { background: color-mix(in srgb, var(--bad) 15%, transparent); }
 /* Preview: the canvas is moved and scaled by the zoom and the pan. */
 .mmdview { position: relative; overflow: hidden; background: var(--paper); cursor: grab; touch-action: none; }
 .mmdview.panning { cursor: grabbing; }

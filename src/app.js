@@ -908,7 +908,10 @@ const cm = CodeMirror($('source'), {
   spellcheck: false, screenReaderLabel: 'Markdown source', inputStyle: 'textarea',
 });
 function translateEditor() {
-  cm.setOption('phrases', Object.fromEntries(CM_PHRASES.map(p => [p, t(p)])));
+  const phrases = Object.fromEntries(CM_PHRASES.map(p => [p, t(p)]));
+  cm.setOption('phrases', phrases);
+  mcm.setOption('phrases', phrases);
+  mcm.getInputField().setAttribute('aria-label', t('Mermaid source'));
 }
 
 // The selection of the editor (the main one), in the shape of a textarea's: offsets into value.
@@ -1552,6 +1555,71 @@ function fcLabel(text) {
 }
 const unquote = s => /^".*"$/s.test(s) ? s.slice(1, -1).replace(/#quot;/g, '"') : s;
 
+/* ---------- Diagram editor: source editor ---------- */
+
+// A small CodeMirror mode for Mermaid: diagram types, keywords, links, strings, comments, %%{init}%% directives.
+// Text in brackets and after ':' is the label of something: no keywords there.
+const MMD_TYPES = /^(?:flowchart|graph|sequenceDiagram|classDiagram(?:-v2)?|stateDiagram(?:-v2)?|erDiagram|gantt|pie|mindmap|journey|gitGraph|timeline|quadrantChart|requirementDiagram|C4\w+|sankey(?:-beta)?|xychart(?:-beta)?|block(?:-beta)?|packet(?:-beta)?|architecture(?:-beta)?|kanban|radar(?:-beta)?|treemap(?:-beta)?)\b/;
+const MMD_KEYWORDS = new Set(('subgraph end direction TB TD BT RL LR participant actor as loop alt else opt par and critical break rect ' +
+  'note Note over left right of activate deactivate autonumber title section dateFormat axisFormat tickInterval excludes includes ' +
+  'todayMarker class classDef style linkStyle click callback call href state namespace accTitle accDescr showData').split(' '));
+const MMD_LINK = /^[<|}{*]{0,2}[-=.~]+(?:>>|\|>|[>)*]|[o|][|{}]|[ox](?![\p{L}\p{N}_]))?/u;
+CodeMirror.defineMode('mermaid', () => ({
+  startState: () => ({ depth: 0, label: false, head: true, front: false, kind: '' }),
+  copyState: st => ({ ...st }),
+  blankLine: st => { st.label = false; },
+  lineComment: '%%',
+  token(stream, st) {
+    if (stream.sol()) {
+      st.label = false;
+      st.depth = 0;
+      // Front matter (--- title: ... ---) before the diagram.
+      if (stream.match(/^---\s*$/)) { st.front = st.head && !st.front; return 'meta'; }
+      if (st.front) { stream.skipToEnd(); return 'meta'; }
+    }
+    if (stream.eatSpace()) return null;
+    if (stream.match(/^%%\{.*?\}%%/)) return 'meta';
+    if (stream.match('%%')) { stream.skipToEnd(); return 'comment'; }
+    if (st.head) {
+      st.head = false;
+      const m = stream.match(MMD_TYPES);
+      if (m) { st.kind = m[0]; return 'def'; }
+    }
+    if (stream.match(/^"[^"]*"?/)) return 'string';
+    if (stream.match(/^`[^`]*`?/)) return 'string';
+    const ch = stream.peek();
+    if (!st.label && /[<\-=.~|}{*]/.test(ch)) {
+      const m = stream.match(MMD_LINK, false);
+      if (m && m[0].length >= 2 && /[-=~]|\.\./.test(m[0])) { stream.match(MMD_LINK); return 'operator'; }
+    }
+    if (ch === '|' && stream.match(/^\|[^|\n]*\|/)) return 'string';
+    if (/[[({]/.test(ch)) { stream.next(); st.depth++; return 'bracket'; }
+    if (/[\])}]/.test(ch)) { stream.next(); st.depth = Math.max(0, st.depth - 1); return 'bracket'; }
+    if (stream.match(':::')) return 'operator';
+    if (ch === ':' && !st.depth) { stream.next(); st.label = true; return 'operator'; }
+    if (stream.match(/^\d+(?:\.\d+)?(?:[a-z]{1,2}\b)?/)) return 'number';
+    if (stream.match(/^[\p{L}_$][\p{L}\p{N}_$]*/u)) {
+      return !st.depth && !st.label && st.kind !== 'mindmap' && MMD_KEYWORDS.has(stream.current()) ? 'keyword' : null;
+    }
+    stream.next();
+    return null;
+  },
+}));
+const mcm = CodeMirror($('mmdSource'), {
+  value: '', mode: 'mermaid', keyMap: 'vscode', configureMouse: mouseConfig,
+  lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false,
+  styleActiveLine: { nonEmpty: true }, matchBrackets: true, autoCloseBrackets: '()[]{}""',
+  highlightSelectionMatches: { showToken: /[\p{L}\p{N}_]/u, minChars: 2, delay: 150 },
+  spellcheck: false, screenReaderLabel: 'Mermaid source', inputStyle: 'textarea',
+  extraKeys: {
+    'Enter': 'newlineAndIndent', 'Ctrl-Enter': () => applyDiagram(), 'Cmd-Enter': () => applyDiagram(),
+    // Escape closes the dialog, unless there are several cursors.
+    'Esc': c => c.listSelections().length > 1 ? c.execCommand('singleSelectionTop') : $('mmdDlg').close(),
+    // Markdown commands of the page editor: nothing here.
+    [MAC ? 'Cmd-B' : 'Ctrl-B']: () => {}, [MAC ? 'Cmd-I' : 'Ctrl-I']: () => {}, [MAC ? 'Cmd-P' : 'Ctrl-P']: () => {},
+  },
+});
+
 /* ---------- Diagram editor: dialog ---------- */
 
 function fillDiagramKinds() {
@@ -1564,7 +1632,8 @@ function openDiagram() {
   const ta = edGet();
   diagram = mermaidAt(ta.value, ta.selectionStart);
   diagramAt = [ta.selectionStart, ta.selectionEnd];
-  $('mmdSource').value = diagram ? diagram.body : DIAGRAMS[0][1];
+  errorLine = null;
+  mcm.swapDoc(CodeMirror.Doc(diagram ? diagram.body : DIAGRAMS[0][1], 'mermaid')); // its own undo history
   $('mmdApply').textContent = diagram ? t('Apply') : t('Insert');
   $('mmdKind').value = '';
   $('mmdCanvas').replaceChildren();
@@ -1576,9 +1645,8 @@ function openDiagram() {
   fillSnippets();
   placeMini();
   $('mmdDlg').showModal();
-  $('mmdSource').focus();
-  $('mmdSource').setSelectionRange(0, 0);
-  $('mmdSource').scrollTop = 0;
+  mcm.refresh();
+  mcm.focus();
   previewDiagram();
 }
 // From a diagram of the page: edit the block it comes from, in its own page.
@@ -1595,7 +1663,7 @@ function editDiagramIn(file, src, nth) {
   openDiagram();
 }
 function applyDiagram() {
-  const src = $('mmdSource').value.replace(/\s+$/, '');
+  const src = mcm.getValue().replace(/\s+$/, '');
   $('mmdDlg').close();
   if (diagram) {
     const ind = diagram.indent, body = src.split('\n').map(l => l ? ind + l : l).join('\n');
@@ -1610,46 +1678,53 @@ function applyDiagram() {
 
 // Replaces [start, end) of the diagram source, keeping the undo history, then draws at once.
 function mmdReplace(start, end, text, selStart = start + text.length, selEnd = selStart) {
-  const ta = $('mmdSource');
-  ta.focus();
-  ta.setSelectionRange(start, end);
-  const done = text ? document.execCommand('insertText', false, text) : start === end || document.execCommand('delete');
-  if (!done) ta.setRangeText(text, start, end, 'end');
-  ta.setSelectionRange(selStart, selEnd);
+  mcm.focus();
+  mcm.operation(() => {
+    mcm.replaceRange(text, mcm.posFromIndex(start), mcm.posFromIndex(end), '*mmd');
+    mcm.setSelection(mcm.posFromIndex(selStart), mcm.posFromIndex(selEnd));
+  });
   showSourceSel();
   diagramChanged();
   previewDiagram();
 }
 // Replaces the whole source with next, as one undo step on the part that differs.
 function mmdSetText(next, selStart, selEnd) {
-  const cur = $('mmdSource').value;
+  const cur = mcm.getValue();
   if (next === cur) return;
   let a = 0, b = 0;
   while (a < cur.length && a < next.length && cur[a] === next[a]) a++;
   while (b < cur.length - a && b < next.length - a && cur[cur.length - 1 - b] === next[next.length - 1 - b]) b++;
   mmdReplace(a, cur.length - b, next.slice(a, next.length - b), selStart, selEnd);
 }
+// The selection of the source (the main one), in the shape of a textarea's: offsets into value.
+function mmdGet() {
+  return { value: mcm.getValue(), selectionStart: mcm.indexFromPos(mcm.getCursor('from')), selectionEnd: mcm.indexFromPos(mcm.getCursor('to')) };
+}
 function selectSource(start, end) {
-  const ta = $('mmdSource');
-  ta.focus();
-  ta.setSelectionRange(start, end);
+  mcm.focus();
+  mcm.setSelection(mcm.posFromIndex(start), mcm.posFromIndex(end));
   showSourceSel();
 }
 // Scrolls the selection of the source into view.
 function showSourceSel() {
-  const ta = $('mmdSource'), line = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
-  const lh = parseFloat(getComputedStyle(ta).lineHeight) || 22, y = 12 + line * lh;
-  if (y < ta.scrollTop || y + lh > ta.scrollTop + ta.clientHeight) ta.scrollTop = y - ta.clientHeight / 3;
+  mcm.scrollIntoView({ from: mcm.getCursor('from'), to: mcm.getCursor('to') }, 40);
 }
 function selectLine(n) {
-  const v = $('mmdSource').value, lines = v.split('\n');
-  if (n < 0 || n >= lines.length) return;
-  const s = lines.slice(0, n).reduce((a, l) => a + l.length + 1, 0), e = s + lines[n].length;
-  selectSource(s + /^\s*/.exec(lines[n])[0].length, e);
+  if (n < 0 || n >= mcm.lineCount()) return;
+  const line = mcm.getLine(n);
+  mcm.focus();
+  mcm.setSelection(Pos(n, /^\s*/.exec(line)[0].length), Pos(n, line.length));
+  showSourceSel();
+}
+// Marks the line of the error of the diagram (1-based; 0 for none).
+let errorLine = null; // its line handle
+function markErrorLine(n) {
+  if (errorLine) mcm.removeLineClass(errorLine, 'background', 'mmd-errline');
+  errorLine = n > 0 && n <= mcm.lineCount() ? mcm.addLineClass(n - 1, 'background', 'mmd-errline') : null;
 }
 
 function fillSnippets() {
-  const src = $('mmdSource').value, kind = diagramKind(src);
+  const src = mcm.getValue(), kind = diagramKind(src);
   if (kind !== diagramKindShown) {
     diagramKindShown = kind;
     $('mmdSnips').replaceChildren(...(SNIPPETS[kind] ?? []).map(sn =>
@@ -1667,7 +1742,7 @@ function fillSnippets() {
   }
 }
 function insertSnippet([, text, sel, child]) {
-  const ta = $('mmdSource'), v = ta.value, kind = diagramKind(v);
+  const ta = mmdGet(), v = ta.value, kind = diagramKind(v);
   const id = text.includes('$1') ? freshId(v, ID_PREFIX[kind] ?? 'N') : '';
   text = text.replaceAll('$1', id);
   sel = sel.replaceAll('$1', id);
@@ -1682,7 +1757,7 @@ function insertSnippet([, text, sel, child]) {
   mmdReplace(at, le, ins, s, s + sel.length);
 }
 function setDirection(dir) {
-  const v = $('mmdSource').value, m = /^(\s*(?:flowchart|graph))([ \t]+(?:TB|TD|BT|RL|LR)\b)?/.exec(v);
+  const v = mcm.getValue(), m = /^(\s*(?:flowchart|graph))([ \t]+(?:TB|TD|BT|RL|LR)\b)?/.exec(v);
   if (!m) return;
   mmdReplace(m[1].length, m[0].length, ' ' + dir);
 }
@@ -1691,7 +1766,7 @@ function setDirection(dir) {
 
 async function previewDiagram() {
   clearTimeout(diagramTimer);
-  const n = ++diagramN, src = $('mmdSource').value, canvas = $('mmdCanvas');
+  const n = ++diagramN, src = mcm.getValue(), canvas = $('mmdCanvas');
   fillSnippets();
   if (!src.trim()) { canvas.replaceChildren(); showDiagramError(null); placeMini(); return; }
   let svg;
@@ -1719,9 +1794,10 @@ async function previewDiagram() {
 function showDiagramError(err) {
   const bar = $('mmdError');
   bar.hidden = !err;
-  if (!err) return;
+  if (!err) { markErrorLine(0); return; }
   const msg = err.message || String(err);
   const line = err.hash?.loc?.first_line ?? +(/\bline (\d+)/i.exec(msg)?.[1] || 0);
+  markErrorLine(line);
   bar.textContent = t('Diagram error: {message}', { message: msg });
   bar.dataset.line = line || '';
   bar.title = line ? t('Go to line {n}', { n: line }) : '';
@@ -1775,7 +1851,7 @@ function svgTarget(node) {
   const text = node.closest('text, foreignObject, span, p')?.textContent.trim();
   return text ? { type: 'text', text } : null;
 }
-const isFlowchart = () => diagramKind($('mmdSource').value) === 'flowchart';
+const isFlowchart = () => diagramKind(mcm.getValue()) === 'flowchart';
 function wordAt(v, word, from = 0) {
   const re = new RegExp(`(^|[^\\p{L}\\p{N}_])(${escRe(word)})(?=$|[^\\p{L}\\p{N}_])`, 'gu');
   re.lastIndex = from;
@@ -1784,7 +1860,7 @@ function wordAt(v, word, from = 0) {
 }
 // The part of the source that defines the target: [start, end], or null.
 function sourceRange(tg) {
-  const v = $('mmdSource').value, body = v.indexOf('\n') + 1;
+  const v = mcm.getValue(), body = v.indexOf('\n') + 1;
   const lineOf = i => { const s = lineStart(v, i); return [s + /^\s*/.exec(v.slice(s))[0].length, lineEnd(v, i)]; };
   if (isFlowchart() && tg.type !== 'text') {
     const stmts = fcParse(v);
@@ -1820,10 +1896,9 @@ function markSelection() {
 }
 // Nodes named on the line of the caret are highlighted.
 function highlightCaret() {
-  const ta = $('mmdSource'), canvas = $('mmdCanvas');
-  const ids = new Set();
-  if (document.activeElement === ta) {
-    const v = ta.value, line = v.slice(lineStart(v, ta.selectionStart), lineEnd(v, ta.selectionStart));
+  const canvas = $('mmdCanvas'), ids = new Set();
+  if (mcm.hasFocus()) {
+    const line = mcm.getLine(mcm.getCursor().line);
     for (const w of line.match(/[\p{L}\p{N}_$]+/gu) ?? []) ids.add(w);
   }
   for (const g of canvas.querySelectorAll('[data-ast^="n:"], [data-ast^="p:"]')) g.classList.toggle('mmd-hl', ids.has(g.dataset.ast.slice(2)));
@@ -1846,7 +1921,7 @@ function placeMini() {
 // Forgets the selection when the source no longer says what it was.
 function diagramChanged() {
   if (diagramSel?.range) {
-    const ta = $('mmdSource');
+    const ta = mmdGet();
     if (ta.selectionStart !== diagramSel.range[0] || ta.selectionEnd !== diagramSel.range[1]) diagramSel.range = null;
   }
 }
@@ -1855,7 +1930,7 @@ function diagramChanged() {
 function startRename() {
   const tg = diagramSel;
   if (!tg) return;
-  const v = $('mmdSource').value;
+  const v = mcm.getValue();
   let value = '', g = tg.ast && astElement(tg.ast, tg.k);
   if (isFlowchart() && tg.type !== 'text') {
     const stmts = fcParse(v);
@@ -1891,7 +1966,7 @@ function endRename(ok) {
   else { placeMini(); $('mmdView').focus(); }
 }
 function renameTarget(tg, text) {
-  const v = $('mmdSource').value;
+  const v = mcm.getValue();
   if (isFlowchart() && tg.type !== 'text') {
     const stmts = fcParse(v);
     if (tg.type === 'node') {
@@ -1923,7 +1998,7 @@ function renameTarget(tg, text) {
 function addLinkedNode() {
   const tg = diagramSel;
   if (tg?.type !== 'node') return;
-  const v = $('mmdSource').value, refs = fcRefs(fcParse(v)).filter(n => n.id === tg.id);
+  const v = mcm.getValue(), refs = fcRefs(fcParse(v)).filter(n => n.id === tg.id);
   const at = refs.length ? lineEnd(v, refs.at(-1).start) : v.replace(/\s+$/, '').length;
   const indent = refs.length ? /^[ \t]*/.exec(v.slice(lineStart(v, at)))[0] || '    ' : '    ';
   const id = freshId(v, 'N');
@@ -1931,14 +2006,14 @@ function addLinkedNode() {
   mmdReplace(at, at, `\n${indent}${tg.id} --> ${id}[New]`);
 }
 function linkNodes(from, to) {
-  const v = $('mmdSource').value, end = v.replace(/\s+$/, '').length;
+  const v = mcm.getValue(), end = v.replace(/\s+$/, '').length;
   const indent = /^[ \t]*/.exec(v.slice(lineStart(v, end)))[0] || '    ';
   mmdReplace(end, end, `\n${indent}${from} --> ${to}`);
 }
 function setShape(value) {
   const tg = diagramSel;
   if (tg?.type !== 'node' || !value) return;
-  const [open, close] = value.split(' '), v = $('mmdSource').value, n = fcNodeDef(fcParse(v), tg.id);
+  const [open, close] = value.split(' '), v = mcm.getValue(), n = fcNodeDef(fcParse(v), tg.id);
   if (!n) return;
   if (n.open) mmdReplace(n.start + n.id.length, n.end, open + v.slice(n.ls, n.le) + close);
   else mmdReplace(n.end, n.end, open + fcLabel(tg.id) + close);
@@ -1946,7 +2021,7 @@ function setShape(value) {
 function deleteTarget() {
   const tg = diagramSel;
   if (!tg || !isFlowchart() || tg.type === 'text') return;
-  const v = $('mmdSource').value, stmts = fcParse(v);
+  const v = mcm.getValue(), stmts = fcParse(v);
   let next;
   if (tg.type === 'node') next = fcApply(v, stmts.filter(st => st.groups.some(g => g.nodes.some(n => n.id === tg.id))).map(st => [st, fcRebuild(v, stmts, st, tg.id)]));
   else {
@@ -1961,29 +2036,22 @@ function deleteTarget() {
 
 /* ---------- Diagram editor: events ---------- */
 
-$('mmdSource').addEventListener('input', () => {
+mcm.on('changes', () => {
   diagramChanged();
   fillSnippets();
   clearTimeout(diagramTimer);
   diagramTimer = setTimeout(previewDiagram, 300);
 });
-$('mmdSource').addEventListener('keydown', e => {
-  const ta = $('mmdSource'), r = diagramSel?.range;
+mcm.on('keydown', (_, e) => {
+  const ta = mmdGet(), r = diagramSel?.range;
   // The source of the selected node is selected: Delete removes the node and its links, F2 renames it.
-  const onSel = r && ta.selectionStart === r[0] && ta.selectionEnd === r[1];
+  const onSel = r && ta.selectionStart === r[0] && ta.selectionEnd === r[1] && mcm.listSelections().length === 1;
   if (onSel && (e.key === 'Delete' || e.key === 'Backspace') && isFlowchart() && diagramSel.type !== 'text') { e.preventDefault(); deleteTarget(); }
   else if (onSel && e.key === 'F2') { e.preventDefault(); startRename(); }
-  else if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
-    e.preventDefault();
-    if (!document.execCommand('insertText', false, '    ')) ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
-  } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); applyDiagram(); }
 });
-document.addEventListener('selectionchange', () => {
-  if (!$('mmdDlg').open || document.activeElement !== $('mmdSource')) return;
-  diagramChanged();
-  highlightCaret();
-});
-for (const ev of ['keyup', 'click', 'blur']) $('mmdSource').addEventListener(ev, highlightCaret);
+mcm.on('cursorActivity', () => { diagramChanged(); highlightCaret(); });
+mcm.on('focus', highlightCaret);
+mcm.on('blur', highlightCaret);
 
 // Pointer on the preview: click selects, drag pans, Shift+drag from a node to another links them.
 let drag = null;
@@ -2070,7 +2138,7 @@ $('mmdKind').onchange = () => {
   const d = DIAGRAMS[$('mmdKind').value];
   $('mmdKind').value = '';
   if (!d) return;
-  const cur = $('mmdSource').value.trim();
+  const cur = mcm.getValue().trim();
   if (cur && !DIAGRAMS.some(x => x[1] === cur) && !confirm(t('Replace the current diagram?'))) return;
   diagramSel = null;
   view.fit = true;
