@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Overview
 
-Client-side Markdown wiki shipped as one self-contained `index.html` (works offline from `file://`, files never uploaded). No framework, no npm dependencies, no test suite, no linter. Same conventions as the sibling projects `html_pdf` and `html_paint`.
+`html_md_wiki` (formerly `html_md`): a client-side Markdown wiki shipped as one self-contained `index.html` (works offline from `file://`, files never uploaded). No framework, no npm dependencies, no test suite, no linter. Same conventions as the sibling projects `html_pdf` and `html_paint`.
 
 ## Commands
 
@@ -28,7 +28,7 @@ Single script, sectioned by `/* ---------- Name ---------- */` comments. State i
 - **Editor**: CodeMirror 5 (`cm`) with the `vscode` key map built in `app.js` on top of the sublime key map's commands; one `CodeMirror.Doc` per page in `docs` (`doc.path`). Toolbar code reads and writes through `edGet()` / `edSelect()` / `replaceRange()` (textarea-like offsets). The top page is rendered with hidden `<i class="ln" data-line>` markers before each block (`markLines`, marked `processAllTokens` hook); `previewY()` maps a source line to the preview for `followCursor()` and scroll sync.
 - **Link resolution**: `resolvePage()` / `resolveFile()`: relative, then root, then unique name (`loose()` ignores case, spaces, `-`, `_`).
 - **Backlinks / search** scan the texts with regexes (`linksOf()` caches per text).
-- **Persistence**: preferences in `localStorage` (wrapped in try/catch: blocked under some `file://` setups); optional IndexedDB `html_md` store `kv`: `wiki` (kept 'mem' wiki) and `dir` (last directory handle).
+- **Persistence**: preferences in `localStorage` (wrapped in try/catch: blocked under some `file://` setups); optional IndexedDB `html_md` store `kv`: `wiki` (kept 'mem' wiki) and `dir` (last directory handle). The storage keys (IndexedDB `html_md`, `localStorage` `html_md.*`) keep the old project name so that saved data survives the rename: do not change them.
 
 ## i18n (`src/i18n.js`)
 
