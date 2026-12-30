@@ -1003,14 +1003,33 @@ function replaceRange(start, end, text, selStart, selEnd) {
     edSelect(a, selEnd ?? a);
   });
 }
-// Wraps every selection in mark, or unwraps them when they all are wrapped.
+// Wraps every selection in mark, or unwraps them when they all are wrapped (marks inside or around the selection).
+// For '*' and '**', the run of asterisks is read as bold and/or italic: '***x***' is both.
 function wrap(mark) {
-  const n = mark.length, texts = cm.getSelections();
-  const off = texts.every(s => s.length >= 2 * n && s.startsWith(mark) && s.endsWith(mark));
+  const n = mark.length, c = mark[0];
+  const has = k => c === '*' ? (n === 1 ? k % 2 === 1 : k >= 2) : k >= n;
+  const run = (s, rev) => { let k = 0; while (k < s.length && s[rev ? s.length - 1 - k : k] === c) k++; return k; };
+  const sels = cm.listSelections().map(r => {
+    const from = cm.indexFromPos(r.from()), to = cm.indexFromPos(r.to()), s = cm.getRange(r.from(), r.to());
+    const inner = Math.min(run(s), run(s, true), Math.floor(s.length / 2));
+    const outer = Math.min(run(cm.getLine(r.from().line).slice(0, r.from().ch), true), run(cm.getLine(r.to().line).slice(r.to().ch)));
+    return { from, to, s, around: has(outer), inside: has(inner) };
+  }).sort((a, b) => a.from - b.from);
+  const off = sels.every(r => r.around || r.inside);
   cm.focus();
   cm.operation(() => {
-    cm.replaceSelections(texts.map(s => off ? s.slice(n, -n) : mark + s + mark), 'around', '*md');
-    if (!off) cm.setSelections(cm.listSelections().map(r => ({ anchor: Pos(r.from().line, r.from().ch + n), head: Pos(r.to().line, r.to().ch - n) })));
+    let d = 0;
+    const ranges = sels.map(({ from, to, s, around }) => {
+      let a = from + d, b = to + d, text = s;
+      if (!off) text = mark + s + mark;
+      else if (around) { a -= n; b += n; }
+      else text = s.slice(n, -n);
+      cm.replaceRange(text, cm.posFromIndex(a), cm.posFromIndex(b), '*md');
+      d += text.length - (b - a);
+      const start = off ? a : a + n, len = off && !around ? text.length : s.length;
+      return { anchor: cm.posFromIndex(start), head: cm.posFromIndex(start + len) };
+    });
+    cm.setSelections(ranges);
   });
 }
 
