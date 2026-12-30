@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GitHub Flavored Markdown, footnotes, code colouring (highlight.js), diagrams (Mermaid), maths (KaTeX).
 - Alignment: table columns (`:-:`, `--:`), and HTML `align="center|right"`, `<center>` and `text-align` styles, also around tables.
 - Editor toolbar: bold, italic, heading, links, lists, quote, code, table.
+- Coloured text: `[text]{red}` (red, orange, yellow, green, blue, purple, gray, adapted to the theme) or `[text]{#hex}`; `[[Page]]{blue}` colours a wiki link; colour menu in the editor toolbar.
 - Images and files added from the toolbar, by pasting or by dropping them on the editor, stored in `images/` or `files/` beside the page, with a link inserted.
 - Mermaid diagram editor with live preview and templates; edits the block under the cursor.
 - Diagram editor: snippets for each kind of diagram, flowchart direction, zoom and pan, last good drawing kept on errors with the faulty line selectable, click to select the source, rename in place, and for flowcharts add linked node, change shape, delete and Shift+drag to link.
