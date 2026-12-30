@@ -28,3 +28,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Headings of the current page listed under it in the page list.
 - Resizable page list, editor and table of contents; page list and table of contents can be hidden; full-width pages; layout remembered.
 - Light and dark themes; English, French, German, Spanish, Italian, Portuguese and Dutch.
+- Screenshots in the user guide and the README.
