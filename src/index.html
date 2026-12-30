@@ -37,6 +37,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
   <symbol id="i-zip" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M11 5h1M11 8h1M11 11h1M10 14h3v4h-3z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+  <symbol id="i-color" viewBox="0 0 24 24"><path d="M7 16 12 4l5 12M9 11.5h6"/><path d="M4 20h16" stroke-width="3"/></symbol>
   <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14 5l-4 14"/></symbol>
   <symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 5v14M16 5v14M6 12h10M19 19v-6l-2 1"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
@@ -136,6 +137,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
           <button type="button" class="icon" data-md="bold" aria-label="Bold" title="Bold"><svg class="i" aria-hidden="true"><use href="#i-bold"/></svg></button>
           <button type="button" class="icon" data-md="italic" aria-label="Italic" title="Italic"><svg class="i" aria-hidden="true"><use href="#i-italic"/></svg></button>
           <button type="button" class="icon" data-md="heading" aria-label="Heading" title="Heading"><svg class="i" aria-hidden="true"><use href="#i-heading"/></svg></button>
+          <button type="button" class="icon" id="colorBtn" popovertarget="colorMenu" aria-haspopup="menu" aria-label="Text colour" title="Text colour"><svg class="i" aria-hidden="true"><use href="#i-color"/></svg></button>
           <span class="sep"></span>
           <button type="button" class="icon" data-md="link" aria-label="Link" title="Link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></button>
           <button type="button" class="icon" data-md="wiki" aria-label="Link to a wiki page" title="Link to a wiki page"><svg class="i" aria-hidden="true"><use href="#i-wiki"/></svg></button>
@@ -151,6 +153,17 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
           <button type="button" class="icon tone t-add" data-md="image" aria-label="Insert an image" title="Insert an image"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></button>
           <button type="button" class="icon tone t-add" data-md="drawio" aria-label="draw.io diagram" title="draw.io diagram"><svg class="i" aria-hidden="true"><use href="#i-drawio"/></svg></button>
           <button type="button" class="icon tone t-add" data-md="file" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg></button>
+        </div>
+        <div id="colorMenu" popover role="menu" aria-label="Text colour">
+          <button type="button" role="menuitem" data-color="red" aria-label="Red" title="Red"><span class="c-red"></span></button>
+          <button type="button" role="menuitem" data-color="orange" aria-label="Orange" title="Orange"><span class="c-orange"></span></button>
+          <button type="button" role="menuitem" data-color="yellow" aria-label="Yellow" title="Yellow"><span class="c-yellow"></span></button>
+          <button type="button" role="menuitem" data-color="green" aria-label="Green" title="Green"><span class="c-green"></span></button>
+          <button type="button" role="menuitem" data-color="blue" aria-label="Blue" title="Blue"><span class="c-blue"></span></button>
+          <button type="button" role="menuitem" data-color="purple" aria-label="Purple" title="Purple"><span class="c-purple"></span></button>
+          <button type="button" role="menuitem" data-color="gray" aria-label="Grey" title="Grey"><span class="c-gray"></span></button>
+          <label class="pick" title="Other colour"><input type="color" id="colorPick" value="#0a7a70" aria-label="Other colour"></label>
+          <button type="button" role="menuitem" data-color="" class="none" aria-label="No colour" title="No colour"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
         <input id="fileInput" type="file" multiple hidden>
         <div id="source"></div>

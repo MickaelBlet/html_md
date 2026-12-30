@@ -487,6 +487,11 @@ button:has(> .i) { display: inline-flex; align-items: center; justify-content: c
 /* Each action has its colour: add green, edit indigo, move cyan, delete red. */
 :root { --add: #1d7a3b; --move: #0d6b7a; --edit: #4049b0; }
 :root[data-theme=dark] { --add: #74d396; --move: #74d0dd; --edit: #a9b1ff; }
+/* Text colours of [text]{name} (COLORS in app.js), readable on the page in both themes. */
+:root { --c-red: #c0392b; --c-orange: #c25e00; --c-yellow: #9a7400; --c-green: #1f7a33; --c-blue: #1f5fbf; --c-purple: #7b3fb0; --c-gray: #66727b; }
+:root[data-theme=dark] { --c-red: #ff8a80; --c-orange: #ffb067; --c-yellow: #f2d36b; --c-green: #7fd48f; --c-blue: #8ab4ff; --c-purple: #d0a2f7; --c-gray: #a5b2bb; }
+.c-red { color: var(--c-red); } .c-orange { color: var(--c-orange); } .c-yellow { color: var(--c-yellow); } .c-green { color: var(--c-green); }
+.c-blue { color: var(--c-blue); } .c-purple { color: var(--c-purple); } .c-gray { color: var(--c-gray); }
 .t-add { --tone: var(--add); }
 .t-move { --tone: var(--move); }
 .t-edit { --tone: var(--edit); }
@@ -646,6 +651,17 @@ body.editing #toc { display: none; }
 #edTools button:not(.tone):hover { border-color: var(--line); background: var(--bg); }
 #edTools .sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
 body.preview #edTools { display: none; }
+#colorBtn path:last-child { stroke: var(--c-red); }
+/* Colour menu, under its button in the toolbar (placed by app.js). */
+#colorMenu { position: fixed; inset: auto; z-index: 10; margin: 0; padding: 6px; display: none; gap: 4px; align-items: center;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: 0 4px 16px rgb(0 0 0 / .3); }
+#colorMenu:popover-open, #colorMenu.open { display: flex; }
+#colorMenu button, #colorMenu .pick { min-height: 0; width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
+#colorMenu button:hover, #colorMenu .pick:hover { border-color: var(--line); background: var(--bg); }
+#colorMenu button span { width: 18px; height: 18px; border-radius: 50%; background: currentColor; }
+#colorMenu .pick input { width: 22px; height: 22px; min-height: 0; padding: 0; border: none; background: none; cursor: pointer; }
+#colorMenu .none .i { width: 16px; height: 16px; color: var(--soft); }
 body.editing #source.dropping::after { content: ''; position: absolute; inset: 6px; z-index: 10; pointer-events: none; outline: 3px dashed var(--accent); }
 body.editing #edit { background: var(--edit); color: var(--paper); }
 
@@ -671,6 +687,7 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md h3 { font-size: 1.25em; } .md h4 { font-size: 1.05em; } .md h5, .md h6 { font-size: .95em; color: var(--soft); }
 .md p, .md ul, .md ol, .md blockquote, .md table, .md pre, .md details { margin: 0 0 1em; }
 .md a { color: var(--accent); }
+.md span[class^="c-"] a:not(.broken), .md span[style*="color"] a:not(.broken) { color: inherit; }
 .md a.broken { color: var(--bad); text-decoration-style: dashed; }
 .md a.ext::after { content: '↗'; font-size: .8em; margin-left: 1px; }
 .md img { max-width: 100%; }
@@ -854,6 +871,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
   <symbol id="i-zip" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M11 5h1M11 8h1M11 11h1M10 14h3v4h-3z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+  <symbol id="i-color" viewBox="0 0 24 24"><path d="M7 16 12 4l5 12M9 11.5h6"/><path d="M4 20h16" stroke-width="3"/></symbol>
   <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14 5l-4 14"/></symbol>
   <symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 5v14M16 5v14M6 12h10M19 19v-6l-2 1"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
@@ -953,6 +971,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
           <button type="button" class="icon" data-md="bold" aria-label="Bold" title="Bold"><svg class="i" aria-hidden="true"><use href="#i-bold"/></svg></button>
           <button type="button" class="icon" data-md="italic" aria-label="Italic" title="Italic"><svg class="i" aria-hidden="true"><use href="#i-italic"/></svg></button>
           <button type="button" class="icon" data-md="heading" aria-label="Heading" title="Heading"><svg class="i" aria-hidden="true"><use href="#i-heading"/></svg></button>
+          <button type="button" class="icon" id="colorBtn" popovertarget="colorMenu" aria-haspopup="menu" aria-label="Text colour" title="Text colour"><svg class="i" aria-hidden="true"><use href="#i-color"/></svg></button>
           <span class="sep"></span>
           <button type="button" class="icon" data-md="link" aria-label="Link" title="Link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></button>
           <button type="button" class="icon" data-md="wiki" aria-label="Link to a wiki page" title="Link to a wiki page"><svg class="i" aria-hidden="true"><use href="#i-wiki"/></svg></button>
@@ -968,6 +987,17 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
           <button type="button" class="icon tone t-add" data-md="image" aria-label="Insert an image" title="Insert an image"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></button>
           <button type="button" class="icon tone t-add" data-md="drawio" aria-label="draw.io diagram" title="draw.io diagram"><svg class="i" aria-hidden="true"><use href="#i-drawio"/></svg></button>
           <button type="button" class="icon tone t-add" data-md="file" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg></button>
+        </div>
+        <div id="colorMenu" popover role="menu" aria-label="Text colour">
+          <button type="button" role="menuitem" data-color="red" aria-label="Red" title="Red"><span class="c-red"></span></button>
+          <button type="button" role="menuitem" data-color="orange" aria-label="Orange" title="Orange"><span class="c-orange"></span></button>
+          <button type="button" role="menuitem" data-color="yellow" aria-label="Yellow" title="Yellow"><span class="c-yellow"></span></button>
+          <button type="button" role="menuitem" data-color="green" aria-label="Green" title="Green"><span class="c-green"></span></button>
+          <button type="button" role="menuitem" data-color="blue" aria-label="Blue" title="Blue"><span class="c-blue"></span></button>
+          <button type="button" role="menuitem" data-color="purple" aria-label="Purple" title="Purple"><span class="c-purple"></span></button>
+          <button type="button" role="menuitem" data-color="gray" aria-label="Grey" title="Grey"><span class="c-gray"></span></button>
+          <label class="pick" title="Other colour"><input type="color" id="colorPick" value="#0a7a70" aria-label="Other colour"></label>
+          <button type="button" role="menuitem" data-color="" class="none" aria-label="No colour" title="No colour"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
         <input id="fileInput" type="file" multiple hidden>
         <div id="source"></div>
@@ -28622,6 +28652,7 @@ const TEXTS = [
   ['Replaces the title of the included page', 'Remplace le titre de la page incluse', 'Ersetzt den Titel der eingebundenen Seite', 'Sustituye el título de la página incluida', 'Sostituisce il titolo della pagina inclusa', 'Substitui o título da página incluída', 'Vervangt de titel van de ingevoegde pagina'],
   ['Shows an image of the wiki', 'Affiche une image du wiki', 'Zeigt ein Bild des Wikis', 'Muestra una imagen del wiki', 'Mostra un’immagine del wiki', 'Mostra uma imagem do wiki', 'Toont een afbeelding uit de wiki'],
   ['Formatting', 'Mise en forme', 'Formatierung', 'Formato', 'Formattazione', 'Formatação', 'Opmaak'],
+  ['Coloured text: red, orange, yellow, green, blue, purple, gray, or #hex', 'Texte en couleur : red, orange, yellow, green, blue, purple, gray, ou #hex', 'Farbiger Text: red, orange, yellow, green, blue, purple, gray oder #hex', 'Texto en color: red, orange, yellow, green, blue, purple, gray o #hex', 'Testo colorato: red, orange, yellow, green, blue, purple, gray o #hex', 'Texto colorido: red, orange, yellow, green, blue, purple, gray ou #hex', 'Gekleurde tekst: red, orange, yellow, green, blue, purple, gray of #hex'],
   ['Text styles', 'Styles de texte', 'Textstile', 'Estilos de texto', 'Stili del testo', 'Estilos de texto', 'Tekststijlen'],
   ['Headings', 'Titres', 'Überschriften', 'Títulos', 'Titoli', 'Títulos', 'Koppen'],
   ['Lists and task lists', 'Listes et listes de tâches', 'Listen und Aufgabenlisten', 'Listas y listas de tareas', 'Elenchi ed elenchi di attività', 'Listas e listas de tarefas', 'Lijsten en takenlijsten'],
@@ -28645,6 +28676,16 @@ const TEXTS = [
   ['Quote', 'Citation', 'Zitat', 'Cita', 'Citazione', 'Citação', 'Citaat'],
   ['Code', 'Code', 'Code', 'Código', 'Codice', 'Código', 'Code'],
   ['Table', 'Tableau', 'Tabelle', 'Tabla', 'Tabella', 'Tabela', 'Tabel'],
+  ['Text colour', 'Couleur du texte', 'Textfarbe', 'Color del texto', 'Colore del testo', 'Cor do texto', 'Tekstkleur'],
+  ['Other colour', 'Autre couleur', 'Andere Farbe', 'Otro color', 'Altro colore', 'Outra cor', 'Andere kleur'],
+  ['No colour', 'Sans couleur', 'Keine Farbe', 'Sin color', 'Nessun colore', 'Sem cor', 'Geen kleur'],
+  ['Red', 'Rouge', 'Rot', 'Rojo', 'Rosso', 'Vermelho', 'Rood'],
+  ['Orange', 'Orange', 'Orange', 'Naranja', 'Arancione', 'Laranja', 'Oranje'],
+  ['Yellow', 'Jaune', 'Gelb', 'Amarillo', 'Giallo', 'Amarelo', 'Geel'],
+  ['Green', 'Vert', 'Grün', 'Verde', 'Verde', 'Verde', 'Groen'],
+  ['Blue', 'Bleu', 'Blau', 'Azul', 'Blu', 'Azul', 'Blauw'],
+  ['Purple', 'Violet', 'Lila', 'Morado', 'Viola', 'Roxo', 'Paars'],
+  ['Grey', 'Gris', 'Grau', 'Gris', 'Grigio', 'Cinzento', 'Grijs'],
   ['Column', 'Colonne', 'Spalte', 'Columna', 'Colonna', 'Coluna', 'Kolom'],
   ['Insert an image', 'Insérer une image', 'Bild einfügen', 'Insertar una imagen', "Inserisci un'immagine", 'Inserir uma imagem', 'Afbeelding invoegen'],
   ['draw.io diagram', 'Diagramme draw.io', 'draw.io-Diagramm', 'Diagrama de draw.io', 'Diagramma draw.io', 'Diagrama draw.io', 'draw.io-diagram'],
@@ -29006,6 +29047,8 @@ function scrollToAnchor(anchor) {
 
 /* ---------- Markdown ---------- */
 
+// Text colours of [text]{name}: theme-aware classes .c-name (style.css).
+const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'gray'];
 const md = new marked.Marked({ gfm: true });
 md.use(markedFootnote());
 md.use({
@@ -29044,6 +29087,22 @@ md.use({
         }
         const label = tok.label || tok.target.replace(MD, '').replace('#', ' › ');
         return `<a class="wikilink" data-wiki="${esc(tok.target)}">${esc(label)}</a>`;
+      },
+    },
+    { // [text]{red}: coloured text, a colour of the palette (COLORS) or #rgb / #rrggbb. Text and brackets may nest.
+      // [[Page]]{red} colours a wiki link.
+      name: 'color', level: 'inline',
+      start(src) { const i = src.indexOf('['); return i < 0 ? undefined : i; },
+      tokenizer(src) {
+        const m = /^(\[\[[^[\]\n]+\]\])\{ *([a-z]+|#[0-9a-f]{3}|#[0-9a-f]{6}) *\}/i.exec(src) || /^\[((?:\\.|\[\[[^[\]\n]*\]\]|\[[^[\]\n]*\]|[^[\]\\])+)\]\{ *([a-z]+|#[0-9a-f]{3}|#[0-9a-f]{6}) *\}/i.exec(src);
+        if (!m) return;
+        const color = m[2].toLowerCase().replace('grey', 'gray');
+        if (color[0] !== '#' && !COLORS.includes(color)) return;
+        return { type: 'color', raw: m[0], color, tokens: this.lexer.inlineTokens(m[1]) };
+      },
+      renderer(tok) {
+        const attr = tok.color[0] === '#' ? `style="color: ${tok.color}"` : `class="c-${tok.color}"`;
+        return `<span ${attr}>${this.parser.parseInline(tok.tokens)}</span>`;
       },
     },
     { // $...$, not followed by a digit, so that prices are left alone.
@@ -29996,6 +30055,19 @@ cm.on('paste', (_, e) => {
   }))).catch(fail);
 });
 
+// Colours the selection as [text]{color}; an empty color removes the colour of [text]{...} around or in the selection.
+function colorText(color) {
+  let { selectionStart: s, selectionEnd: e, value: v } = edGet();
+  const around = v.slice(0, s).endsWith('[') && /^\]\{[^}\n]*\}/.exec(v.slice(e));
+  if (around) { s--; e += around[0].length; }
+  let inner = v.slice(s, e);
+  const m = !around && /^\[([\s\S]*)\]\{[^}\n]*\}$/.exec(inner);
+  if (m) inner = m[1];
+  else if (around) inner = inner.slice(1, -around[0].length);
+  if (!color) { if (around || m) replaceRange(s, e, inner, s, s + inner.length); else cm.focus(); return; }
+  replaceRange(s, e, `[${inner}]{${color}}`, s + 1, s + 1 + inner.length);
+}
+
 const TOOLS = {
   bold: () => wrap('**'), italic: () => wrap('*'), heading: cycleHeading, link: insertLink, wiki: insertWikiLink,
   ul: () => toggleLines('ul'), ol: () => toggleLines('ol'), task: () => toggleLines('task'), quote: () => toggleLines('quote'),
@@ -30006,6 +30078,27 @@ $('edTools').addEventListener('click', e => {
   const b = e.target.closest('button[data-md]');
   if (b && editing) TOOLS[b.dataset.md]();
 });
+
+// Colour menu, under its button in the toolbar: a popover, or a toggled panel where popovers are not supported.
+function placeColorMenu() {
+  const r = $('colorBtn').getBoundingClientRect(), s = $('colorMenu').style;
+  s.top = r.bottom + 4 + 'px'; s.left = Math.max(8, Math.min(r.left, innerWidth - 220)) + 'px';
+}
+function closeColorMenu() { $('colorMenu').hidePopover?.(); $('colorMenu').classList.remove('open'); }
+if ('popover' in HTMLElement.prototype) {
+  $('colorMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open') placeColorMenu(); });
+} else {
+  $('colorMenu').removeAttribute('popover');
+  $('colorBtn').onclick = e => { e.stopPropagation(); placeColorMenu(); $('colorMenu').classList.toggle('open'); };
+  document.addEventListener('click', e => { if (!$('colorMenu').contains(e.target)) $('colorMenu').classList.remove('open'); });
+}
+$('colorMenu').addEventListener('click', e => {
+  const b = e.target.closest('button[data-color]');
+  if (!b) return;
+  closeColorMenu();
+  if (editing) colorText(b.dataset.color);
+});
+$('colorPick').addEventListener('change', () => { closeColorMenu(); if (editing) colorText($('colorPick').value); });
 
 /* ---------- draw.io editor ---------- */
 
@@ -31669,6 +31762,7 @@ const HELP = [
   ['![[image.png]]', 'Shows an image of the wiki'],
   ['', 'Formatting'],
   ['**bold**  *italic*  ~~struck~~', 'Text styles'],
+  ['[text]{red}  [text]{#0a7}', 'Coloured text: red, orange, yellow, green, blue, purple, gray, or #hex'],
   ['# Title\n## Subtitle', 'Headings'],
   ['- item\n1. item\n- [ ] task', 'Lists and task lists'],
   ['| a | b |\n|---|---|\n| 1 | 2 |', 'Tables'],

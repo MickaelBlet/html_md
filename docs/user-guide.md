@@ -93,7 +93,7 @@ Editor shortcuts:
 
 Brackets and quotes close themselves, and typing one around a selection wraps it. Occurrences of the word under the cursor are highlighted.
 
-The toolbar above the text inserts formatting: bold, italic, heading (each click goes #, ##, ###, then none), link, wiki link, bulleted, numbered and task lists, quote, code, table and Mermaid diagram. List and quote buttons apply to every selected line, or remove the marker when all lines have it.
+The toolbar above the text inserts formatting: bold, italic, heading (each click goes #, ##, ###, then none), link, wiki link, bulleted, numbered and task lists, quote, code, table and Mermaid diagram. The colour button (A) colours the selection: pick a colour of the palette, any colour, or ✕ to remove it. List and quote buttons apply to every selected line, or remove the marker when all lines have it.
 
 ### Images and files
 
@@ -162,6 +162,17 @@ The settings button, at the right end of the top bar:
 
 ## Markdown
 
-The help button (?) lists the syntax. Supported: GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks), footnotes, code blocks coloured by language, ` ```mermaid ` diagrams, draw.io diagrams (`![[file.drawio]]`), `$…$` and `$$…$$` maths, raw HTML (scripts are removed). Table columns are aligned with `:--`, `:-:` and `--:`; text, images and tables are centred or right-aligned with `<div align="center">`, `<p align="right">`, `<center>` or `style="text-align: center"` (leave a blank line after the opening tag for Markdown inside it).
+The help button (?) lists the syntax. Supported: GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks), footnotes, code blocks coloured by language, ` ```mermaid ` diagrams, draw.io diagrams (`![[file.drawio]]`), `$…$` and `$$…$$` maths, coloured text, raw HTML (scripts are removed). Table columns are aligned with `:--`, `:-:` and `--:`; text, images and tables are centred or right-aligned with `<div align="center">`, `<p align="right">`, `<center>` or `style="text-align: center"` (leave a blank line after the opening tag for Markdown inside it).
 
 ![Code, maths and diagrams](images/features.png)
+
+### Coloured text
+
+`[text]{red}` colours the text between the brackets; it may hold other formatting and links: `[**warning:** see [[Setup]]]{orange}`. `[[Page]]{blue}` colours a wiki link.
+
+| Colour | Syntax |
+| --- | --- |
+| [Red]{red}, [orange]{orange}, [yellow]{yellow}, [green]{green}, [blue]{blue}, [purple]{purple}, [gray]{gray} | `[text]{red}` … `[text]{gray}` (`grey` too); lighter in the dark theme |
+| [Any colour]{#0a7a70} | `[text]{#0a7a70}` or `[text]{#0a7}`, the same in both themes |
+
+An unknown colour name leaves the text as typed.

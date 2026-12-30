@@ -175,6 +175,8 @@ function scrollToAnchor(anchor) {
 
 /* ---------- Markdown ---------- */
 
+// Text colours of [text]{name}: theme-aware classes .c-name (style.css).
+const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'gray'];
 const md = new marked.Marked({ gfm: true });
 md.use(markedFootnote());
 md.use({
@@ -213,6 +215,22 @@ md.use({
         }
         const label = tok.label || tok.target.replace(MD, '').replace('#', ' › ');
         return `<a class="wikilink" data-wiki="${esc(tok.target)}">${esc(label)}</a>`;
+      },
+    },
+    { // [text]{red}: coloured text, a colour of the palette (COLORS) or #rgb / #rrggbb. Text and brackets may nest.
+      // [[Page]]{red} colours a wiki link.
+      name: 'color', level: 'inline',
+      start(src) { const i = src.indexOf('['); return i < 0 ? undefined : i; },
+      tokenizer(src) {
+        const m = /^(\[\[[^[\]\n]+\]\])\{ *([a-z]+|#[0-9a-f]{3}|#[0-9a-f]{6}) *\}/i.exec(src) || /^\[((?:\\.|\[\[[^[\]\n]*\]\]|\[[^[\]\n]*\]|[^[\]\\])+)\]\{ *([a-z]+|#[0-9a-f]{3}|#[0-9a-f]{6}) *\}/i.exec(src);
+        if (!m) return;
+        const color = m[2].toLowerCase().replace('grey', 'gray');
+        if (color[0] !== '#' && !COLORS.includes(color)) return;
+        return { type: 'color', raw: m[0], color, tokens: this.lexer.inlineTokens(m[1]) };
+      },
+      renderer(tok) {
+        const attr = tok.color[0] === '#' ? `style="color: ${tok.color}"` : `class="c-${tok.color}"`;
+        return `<span ${attr}>${this.parser.parseInline(tok.tokens)}</span>`;
       },
     },
     { // $...$, not followed by a digit, so that prices are left alone.
@@ -1165,6 +1183,19 @@ cm.on('paste', (_, e) => {
   }))).catch(fail);
 });
 
+// Colours the selection as [text]{color}; an empty color removes the colour of [text]{...} around or in the selection.
+function colorText(color) {
+  let { selectionStart: s, selectionEnd: e, value: v } = edGet();
+  const around = v.slice(0, s).endsWith('[') && /^\]\{[^}\n]*\}/.exec(v.slice(e));
+  if (around) { s--; e += around[0].length; }
+  let inner = v.slice(s, e);
+  const m = !around && /^\[([\s\S]*)\]\{[^}\n]*\}$/.exec(inner);
+  if (m) inner = m[1];
+  else if (around) inner = inner.slice(1, -around[0].length);
+  if (!color) { if (around || m) replaceRange(s, e, inner, s, s + inner.length); else cm.focus(); return; }
+  replaceRange(s, e, `[${inner}]{${color}}`, s + 1, s + 1 + inner.length);
+}
+
 const TOOLS = {
   bold: () => wrap('**'), italic: () => wrap('*'), heading: cycleHeading, link: insertLink, wiki: insertWikiLink,
   ul: () => toggleLines('ul'), ol: () => toggleLines('ol'), task: () => toggleLines('task'), quote: () => toggleLines('quote'),
@@ -1175,6 +1206,27 @@ $('edTools').addEventListener('click', e => {
   const b = e.target.closest('button[data-md]');
   if (b && editing) TOOLS[b.dataset.md]();
 });
+
+// Colour menu, under its button in the toolbar: a popover, or a toggled panel where popovers are not supported.
+function placeColorMenu() {
+  const r = $('colorBtn').getBoundingClientRect(), s = $('colorMenu').style;
+  s.top = r.bottom + 4 + 'px'; s.left = Math.max(8, Math.min(r.left, innerWidth - 220)) + 'px';
+}
+function closeColorMenu() { $('colorMenu').hidePopover?.(); $('colorMenu').classList.remove('open'); }
+if ('popover' in HTMLElement.prototype) {
+  $('colorMenu').addEventListener('beforetoggle', e => { if (e.newState === 'open') placeColorMenu(); });
+} else {
+  $('colorMenu').removeAttribute('popover');
+  $('colorBtn').onclick = e => { e.stopPropagation(); placeColorMenu(); $('colorMenu').classList.toggle('open'); };
+  document.addEventListener('click', e => { if (!$('colorMenu').contains(e.target)) $('colorMenu').classList.remove('open'); });
+}
+$('colorMenu').addEventListener('click', e => {
+  const b = e.target.closest('button[data-color]');
+  if (!b) return;
+  closeColorMenu();
+  if (editing) colorText(b.dataset.color);
+});
+$('colorPick').addEventListener('change', () => { closeColorMenu(); if (editing) colorText($('colorPick').value); });
 
 /* ---------- draw.io editor ---------- */
 
@@ -2838,6 +2890,7 @@ const HELP = [
   ['![[image.png]]', 'Shows an image of the wiki'],
   ['', 'Formatting'],
   ['**bold**  *italic*  ~~struck~~', 'Text styles'],
+  ['[text]{red}  [text]{#0a7}', 'Coloured text: red, orange, yellow, green, blue, purple, gray, or #hex'],
   ['# Title\n## Subtitle', 'Headings'],
   ['- item\n1. item\n- [ ] task', 'Lists and task lists'],
   ['| a | b |\n|---|---|\n| 1 | 2 |', 'Tables'],

@@ -62,6 +62,11 @@ Includes are resolved like wiki links[^1].
 
 [^1]: Relative to the page, then from the root, then by name.
 
+## Coloured text
+
+[Red]{red}, [orange]{orange}, [yellow]{yellow}, [green]{green}, [blue]{blue}, [purple]{purple}, [gray]{gray}, and [any **colour**]{#d4359b}.
+[A coloured wiki link: [[getting-started]]]{green}, or [[includes]]{purple}. [Unknown]{colour} stays as typed.
+
 ## Images
 
 ![Logo](../images/logo.svg)

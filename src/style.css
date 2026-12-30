@@ -26,6 +26,11 @@ button:has(> .i) { display: inline-flex; align-items: center; justify-content: c
 /* Each action has its colour: add green, edit indigo, move cyan, delete red. */
 :root { --add: #1d7a3b; --move: #0d6b7a; --edit: #4049b0; }
 :root[data-theme=dark] { --add: #74d396; --move: #74d0dd; --edit: #a9b1ff; }
+/* Text colours of [text]{name} (COLORS in app.js), readable on the page in both themes. */
+:root { --c-red: #c0392b; --c-orange: #c25e00; --c-yellow: #9a7400; --c-green: #1f7a33; --c-blue: #1f5fbf; --c-purple: #7b3fb0; --c-gray: #66727b; }
+:root[data-theme=dark] { --c-red: #ff8a80; --c-orange: #ffb067; --c-yellow: #f2d36b; --c-green: #7fd48f; --c-blue: #8ab4ff; --c-purple: #d0a2f7; --c-gray: #a5b2bb; }
+.c-red { color: var(--c-red); } .c-orange { color: var(--c-orange); } .c-yellow { color: var(--c-yellow); } .c-green { color: var(--c-green); }
+.c-blue { color: var(--c-blue); } .c-purple { color: var(--c-purple); } .c-gray { color: var(--c-gray); }
 .t-add { --tone: var(--add); }
 .t-move { --tone: var(--move); }
 .t-edit { --tone: var(--edit); }
@@ -185,6 +190,17 @@ body.editing #toc { display: none; }
 #edTools button:not(.tone):hover { border-color: var(--line); background: var(--bg); }
 #edTools .sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
 body.preview #edTools { display: none; }
+#colorBtn path:last-child { stroke: var(--c-red); }
+/* Colour menu, under its button in the toolbar (placed by app.js). */
+#colorMenu { position: fixed; inset: auto; z-index: 10; margin: 0; padding: 6px; display: none; gap: 4px; align-items: center;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: 0 4px 16px rgb(0 0 0 / .3); }
+#colorMenu:popover-open, #colorMenu.open { display: flex; }
+#colorMenu button, #colorMenu .pick { min-height: 0; width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
+#colorMenu button:hover, #colorMenu .pick:hover { border-color: var(--line); background: var(--bg); }
+#colorMenu button span { width: 18px; height: 18px; border-radius: 50%; background: currentColor; }
+#colorMenu .pick input { width: 22px; height: 22px; min-height: 0; padding: 0; border: none; background: none; cursor: pointer; }
+#colorMenu .none .i { width: 16px; height: 16px; color: var(--soft); }
 body.editing #source.dropping::after { content: ''; position: absolute; inset: 6px; z-index: 10; pointer-events: none; outline: 3px dashed var(--accent); }
 body.editing #edit { background: var(--edit); color: var(--paper); }
 
@@ -210,6 +226,7 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md h3 { font-size: 1.25em; } .md h4 { font-size: 1.05em; } .md h5, .md h6 { font-size: .95em; color: var(--soft); }
 .md p, .md ul, .md ol, .md blockquote, .md table, .md pre, .md details { margin: 0 0 1em; }
 .md a { color: var(--accent); }
+.md span[class^="c-"] a:not(.broken), .md span[style*="color"] a:not(.broken) { color: inherit; }
 .md a.broken { color: var(--bad); text-decoration-style: dashed; }
 .md a.ext::after { content: '↗'; font-size: .8em; margin-left: 1px; }
 .md img { max-width: 100%; }
