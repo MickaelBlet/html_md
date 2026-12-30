@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Open a wiki from a `.zip` file (button on the start screen, or drop it on the page); in Chromium browsers, **Save** writes it back into the `.zip`.
 - **Download .zip** deflates the files that are not already compressed.
 - **Open** menu in the top bar: open a folder, reopen the last one, open a `.zip`, new empty wiki.
+- Logo in the top bar, in place of the title; the name of the wiki is its tooltip.
 - Optional storage of a wiki in the browser (IndexedDB); reopening the last folder.
 - GitHub Flavored Markdown, footnotes, code colouring (highlight.js), diagrams (Mermaid), maths (KaTeX).
 - Alignment: table columns (`:-:`, `--:`), and HTML `align="center|right"`, `<center>` and `text-align` styles, also around tables.
