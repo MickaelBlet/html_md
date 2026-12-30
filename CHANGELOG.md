@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preview that follows the cursor of the editor, and scrolls with it (setting *Preview follows the cursor*).
 - Writing to the folder in Chromium browsers (File System Access API), with a warning when a file was changed by another program; other browsers keep changes in the page and download them as a `.zip`.
 - New, rename / move and delete pages; new empty wiki; drop a folder or files on the page.
+- Open a wiki from a `.zip` file (button on the start screen, or drop it on the page); in Chromium browsers, **Save** writes it back into the `.zip`.
+- **Download .zip** deflates the files that are not already compressed.
 - Optional storage of a wiki in the browser (IndexedDB); reopening the last folder.
 - GitHub Flavored Markdown, footnotes, code colouring (highlight.js), diagrams (Mermaid), maths (KaTeX).
 - Alignment: table columns (`:-:`, `--:`), and HTML `align="center|right"`, `<center>` and `text-align` styles, also around tables.
