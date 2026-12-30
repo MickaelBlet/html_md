@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Online version on GitHub Pages: <https://mickaelblet.github.io/html_md_wiki/>.
 - Browse a folder of Markdown files as a wiki: page tree, breadcrumbs, table of contents, backlinks, full-text search.
 - Wiki links `[[Page]]`, `[[path/page.md|Label]]`, `[[Page#Heading]]`; links to missing pages create them.
 - Includes: `![[page.md]]`, `![[page.md#Heading]]`, `![[page.md|Title]]`, with heading levels shifted and loops detected.
