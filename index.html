@@ -30908,6 +30908,11 @@ function fromPicked(fileList) {
   return { list, name };
 }
 
+// Types of the files read from a .zip (a folder gives them): an SVG without its type is not shown as an image.
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp',
+  avif: 'image/avif', bmp: 'image/bmp', ico: 'image/x-icon', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown' };
+const mimeOf = name => MIME[/\.([^./]+)$/.exec(name)?.[1].toLowerCase()] ?? '';
+
 // A .zip file: stored and deflated entries (ZIP64 and encryption are not supported).
 // A single top-level folder becomes the wiki's name and is removed from the paths.
 async function readZip(blob) {
@@ -30944,7 +30949,7 @@ async function readZip(blob) {
     const { raw, method, mtime } = list[i];
     const data = method === 8 ? new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')) : null;
     const body = data ? await new Response(data).blob() : new Blob([raw]);
-    out.push({ path: rel.join('/'), file: new File([body], rel.at(-1), { lastModified: mtime }) });
+    out.push({ path: rel.join('/'), file: new File([body], rel.at(-1), { type: mimeOf(rel.at(-1)), lastModified: mtime }) });
   }
   return { list: out, top: top ?? '', name: top || blob.name.replace(/\.zip$/i, '') || t('Wiki') };
 }
