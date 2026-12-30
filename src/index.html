@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- No network request is possible: files never leave the device (except a diagram opened in the draw.io editor, a frame). -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'">
+<title>Markdown wiki</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='22' rx='3' fill='%230b6470'/%3E%3Cpath d='M7 21V11l4 5 4-5v10M21 11v9M18 17l3 3 3-3' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<link rel="stylesheet" href="vendor/codemirror.css">
+<link rel="stylesheet" href="style.css">
+<script>
+// Theme before the first paint, to avoid a flash: the saved choice, otherwise the system's.
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('html_md.theme'); } catch { /* storage blocked */ }
+document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-rename" viewBox="0 0 24 24"><path d="M4 7h11M4 12h7M4 17h5"/><path d="m14 19 6-6-2-2-6 6v2z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M11 5h1M11 8h1M11 11h1M10 14h3v4h-3z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14 5l-4 14"/></symbol>
+  <symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 5v14M16 5v14M6 12h10M19 19v-6l-2 1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-wiki" viewBox="0 0 24 24"><path d="M8 4H4v16h4M16 4h4v16h-4M8 12h8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-olist" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 4l1.5-1v5M3.5 14.5a1.3 1.3 0 0 1 2.5.5c0 1-2.5 2-2.5 3H6"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="7" rx="1"/><path d="m4.8 8.5 1.5 1.5 2.5-3M14 8h7M3 17h7M14 17h7"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M4 5v14M9 8h11M9 12h11M9 16h7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></symbol>
+  <symbol id="i-diagram" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="5" rx="1"/><rect x="14" y="16" width="7" height="5" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><path d="M10 5.5h4M6.5 8v8.5a2 2 0 0 0 2 2H14"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-drawio" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="16.5" width="6" height="5" rx="1"/><rect x="15.5" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/></symbol>
+</svg>
+<header class="bar">
+  <button id="menu" class="icon" aria-label="Pages" title="Pages" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <h1 id="wikiName">Markdown wiki</h1>
+  <button id="open" class="primary"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>Open folder</span></button>
+  <input id="dirInput" type="file" webkitdirectory multiple hidden>
+  <div id="searchBox" role="search">
+    <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search" aria-label="Search" title="Ctrl+K" autocomplete="off" spellcheck="false" disabled>
+    <ul id="results" role="listbox" aria-label="Search results" hidden></ul>
+  </div>
+  <div class="group end">
+    <button id="save" class="primary" title="Ctrl+S" hidden><svg class="i" aria-hidden="true"><use href="#i-disk"/></svg><span>Save</span><b id="saveCount"></b></button>
+    <button id="zip" title="Download the whole wiki as a .zip file" hidden><svg class="i" aria-hidden="true"><use href="#i-zip"/></svg><span>Download .zip</span></button>
+    <button id="help" class="icon" aria-label="Markdown syntax" title="Markdown syntax"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></button>
+    <button id="gear" class="icon" popovertarget="settings" aria-haspopup="true" aria-label="Settings" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+<div id="settings" popover role="group" aria-label="Settings">
+  <label class="field"><span>Language</span> <select id="lang"></select></label>
+  <button type="button" id="theme"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span></span></button>
+  <label class="check"><input type="checkbox" id="showToc"> Show the table of contents</label>
+  <label class="check"><input type="checkbox" id="wide"> Full-width pages</label>
+  <label class="check"><input type="checkbox" id="follow"> Preview follows the cursor</label>
+  <label class="field"><span>draw.io editor</span> <input id="drawioUrl" type="url" spellcheck="false" autocomplete="off"></label>
+  <p class="hint">Address of the draw.io used to edit diagrams. The default one needs the internet; a draw.io served on your network keeps the diagrams there.</p>
+  <p class="hint">Drag the borders of the panels to resize them; double-click a border to reset it.</p>
+  <button type="button" id="layoutReset">Reset the layout</button>
+  <label id="keepBox"><input type="checkbox" id="keep"> Keep in this browser</label>
+  <p class="hint">A wiki that is not opened from a folder, and its changes, stay in this browser after the page is closed. Nothing is sent.</p>
+  <button type="button" id="keepReset" class="tone t-del"><svg class="i" aria-hidden="true"><use href="#i-del"/></svg>Clear browser storage</button>
+</div>
+
+<div id="layout">
+  <nav id="side" aria-label="Pages">
+    <div class="sidehead">
+      <input id="filter" type="search" placeholder="Filter pages" aria-label="Filter pages" autocomplete="off" spellcheck="false">
+      <button id="newPage" class="icon tone t-add" aria-label="New page" title="New page"><svg class="i" aria-hidden="true"><use href="#i-add"/></svg></button>
+    </div>
+    <ul id="tree" role="tree" aria-label="Pages"></ul>
+    <p id="mode" class="hint"></p>
+    <div class="split" id="sideSplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize" title="Resize"></div>
+  </nav>
+
+  <main id="main">
+    <section id="welcome">
+      <h2>Markdown wiki</h2>
+      <p>Browse and edit a folder of Markdown files like a wiki. Everything stays on your device.</p>
+      <div class="choices">
+        <button id="open2" class="primary"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Open folder</button>
+        <button id="reopen" hidden><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span></span></button>
+        <button id="blank"><svg class="i" aria-hidden="true"><use href="#i-add"/></svg>New empty wiki</button>
+      </div>
+      <p class="hint">You can also drop a folder or Markdown files on this page.</p>
+      <p class="hint" id="roNote" hidden>This browser cannot write to your folders: changes stay in this page until you download them.</p>
+    </section>
+
+    <div id="pagebar" hidden>
+      <ol id="crumbs" aria-label="Location"></ol>
+      <div class="group">
+        <button id="edit" class="tone t-edit" title="Ctrl+E"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg><span>Edit</span></button>
+        <button id="rename" class="icon tone t-move" aria-label="Rename or move" title="Rename or move"><svg class="i" aria-hidden="true"><use href="#i-rename"/></svg></button>
+        <button id="download" class="icon" aria-label="Download this page" title="Download this page"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg></button>
+        <button id="delete" class="icon tone t-del" aria-label="Delete this page" title="Delete this page"><svg class="i" aria-hidden="true"><use href="#i-del"/></svg></button>
+      </div>
+    </div>
+
+    <div id="work" hidden>
+      <div id="editorPane">
+        <div id="edTabs" role="tablist">
+          <button role="tab" id="tabWrite" aria-selected="true">Write</button>
+          <button role="tab" id="tabPreview" aria-selected="false">Preview</button>
+        </div>
+        <div id="edTools" role="toolbar" aria-label="Formatting">
+          <button type="button" class="icon" data-md="bold" aria-label="Bold" title="Bold"><svg class="i" aria-hidden="true"><use href="#i-bold"/></svg></button>
+          <button type="button" class="icon" data-md="italic" aria-label="Italic" title="Italic"><svg class="i" aria-hidden="true"><use href="#i-italic"/></svg></button>
+          <button type="button" class="icon" data-md="heading" aria-label="Heading" title="Heading"><svg class="i" aria-hidden="true"><use href="#i-heading"/></svg></button>
+          <span class="sep"></span>
+          <button type="button" class="icon" data-md="link" aria-label="Link" title="Link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></button>
+          <button type="button" class="icon" data-md="wiki" aria-label="Link to a wiki page" title="Link to a wiki page"><svg class="i" aria-hidden="true"><use href="#i-wiki"/></svg></button>
+          <span class="sep"></span>
+          <button type="button" class="icon" data-md="ul" aria-label="Bulleted list" title="Bulleted list"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button>
+          <button type="button" class="icon" data-md="ol" aria-label="Numbered list" title="Numbered list"><svg class="i" aria-hidden="true"><use href="#i-olist"/></svg></button>
+          <button type="button" class="icon" data-md="task" aria-label="Task list" title="Task list"><svg class="i" aria-hidden="true"><use href="#i-task"/></svg></button>
+          <button type="button" class="icon" data-md="quote" aria-label="Quote" title="Quote"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg></button>
+          <button type="button" class="icon" data-md="code" aria-label="Code" title="Code"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg></button>
+          <button type="button" class="icon" data-md="table" aria-label="Table" title="Table"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg></button>
+          <button type="button" class="icon" data-md="diagram" aria-label="Mermaid diagram" title="Mermaid diagram"><svg class="i" aria-hidden="true"><use href="#i-diagram"/></svg></button>
+          <span class="sep"></span>
+          <button type="button" class="icon tone t-add" data-md="image" aria-label="Insert an image" title="Insert an image"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></button>
+          <button type="button" class="icon tone t-add" data-md="drawio" aria-label="draw.io diagram" title="draw.io diagram"><svg class="i" aria-hidden="true"><use href="#i-drawio"/></svg></button>
+          <button type="button" class="icon tone t-add" data-md="file" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg></button>
+        </div>
+        <input id="fileInput" type="file" multiple hidden>
+        <div id="source"></div>
+        <div class="split" id="edSplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize" title="Resize"></div>
+      </div>
+      <div id="viewPane">
+        <article id="page" class="md"></article>
+        <aside id="backlinks" hidden><h2>Linked from</h2><ul></ul></aside>
+      </div>
+      <nav id="toc" aria-label="On this page" hidden><h2>On this page</h2><ol></ol></nav>
+      <div class="split" id="tocSplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize" title="Resize"></div>
+    </div>
+  </main>
+</div>
+<p id="status" role="status"></p>
+
+<dialog id="helpDlg" aria-labelledby="helpTitle">
+  <div class="dlghead">
+    <h2 id="helpTitle">Markdown syntax</h2>
+    <button type="button" class="icon" id="helpClose" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <table id="helpTable"></table>
+</dialog>
+
+<dialog id="mmdDlg" aria-labelledby="mmdTitle">
+  <div class="dlghead">
+    <h2 id="mmdTitle">Mermaid diagram</h2>
+    <select id="mmdKind" aria-label="Start from a template"></select>
+    <button type="button" class="icon" id="mmdClose" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="mmdbody">
+    <div class="mmdsrc">
+      <div id="mmdSnips" class="mmdsnips" role="toolbar" aria-label="Snippets"></div>
+      <textarea id="mmdSource" spellcheck="false" aria-label="Mermaid source"></textarea>
+    </div>
+    <div id="mmdView" class="mmdview" tabindex="0" aria-label="Diagram preview">
+      <div id="mmdCanvas"></div>
+      <svg id="mmdWire" class="mmdwire" aria-hidden="true" hidden><line/></svg>
+      <div id="mmdMini" class="mmdmini" hidden>
+        <button type="button" id="mmdAddNode" class="tone t-add">Add linked node</button>
+        <select id="mmdShape" aria-label="Shape" title="Shape"></select>
+        <button type="button" id="mmdRename" class="tone t-edit" title="F2">Rename</button>
+        <button type="button" id="mmdDelete" class="tone t-del" title="Delete">Delete</button>
+      </div>
+      <input id="mmdInline" class="mmdinline" aria-label="Rename" hidden autocomplete="off" spellcheck="false">
+      <div class="mmdzoom">
+        <button type="button" id="mmdZoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" id="mmdZoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" id="mmdFit" title="0">Fit</button>
+        <button type="button" id="mmdZoom1" aria-label="Actual size" title="Actual size">100 %</button>
+      </div>
+      <div id="mmdError" class="mmderror" role="status" hidden></div>
+    </div>
+  </div>
+  <div class="dlgfoot">
+    <a href="https://mermaid.js.org/intro/syntax-reference.html" target="_blank" rel="noopener noreferrer">Mermaid syntax</a>
+    <span class="hint mmdhint">Click: select in the source · Double-click: rename · Shift+drag: link two nodes · Wheel: zoom</span>
+    <button type="button" id="mmdCancel">Cancel</button>
+    <button type="button" id="mmdApply" class="primary" title="Ctrl+Enter">Insert</button>
+  </div>
+</dialog>
+
+<dialog id="dioDlg" aria-labelledby="dioTitle">
+  <div class="dlghead">
+    <h2 id="dioTitle"></h2>
+    <button type="button" class="icon" id="dioClose" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="dioBody"></div>
+</dialog>
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/marked-footnote.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/mermaid.min.js"></script>
+<script src="vendor/codemirror.js"></script>
+<script>window.onDrawioViewerLoad = () => {}; // the diagrams are rendered by app.js, not looked for on load</script>
+<script src="vendor/drawio-viewer.min.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

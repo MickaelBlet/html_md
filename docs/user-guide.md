@@ -1,0 +1,142 @@
+# User guide
+
+## Open a wiki
+
+- **Open folder**: choose a folder that contains Markdown files (`.md`). Sub-folders are included.
+  - In Chrome, Edge and other Chromium browsers, the browser asks for permission to edit the files: **Save** then writes into the folder. The next time, **Reopen “folder”** on the start screen opens it again.
+  - In Firefox and Safari, the folder is read once. Changes stay in the page; use **Download .zip** (whole wiki) or the download button of a page.
+- **Drop** a folder, or Markdown files, anywhere on the page.
+- **New empty wiki** starts a wiki in the page, with one page.
+
+The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherwise the first page in alphabetical order.
+
+## Navigate
+
+- The left panel lists the folders and pages; type in **Filter pages** to narrow it. Under the current page, its headings link to each section. The ☰ button hides or shows the panel (on a phone, opens it).
+- The location bar shows the current page; the browser's back and forward buttons work.
+- **On this page** (right) lists the headings of the page, included pages' headings too.
+- **Linked from** (bottom) lists the pages that link to, or include, the current page.
+- **Search** (Ctrl+K) looks in the names and the text of every page. Use ↑ ↓ and Enter.
+
+## Links
+
+| Write | Goes to |
+| --- | --- |
+| `[[Page name]]` | The page with that name, wherever it is. Case, spaces, `-` and `_` do not matter. |
+| `[[folder/page.md\|Label]]` | That page, shown as *Label*. |
+| `[[Page#Heading]]` | A heading of that page. |
+| `[Label](../other/page.md#heading)` | A standard Markdown link, relative to the current page. |
+| `[Label](https://example.com)` | A web page, in a new tab. |
+
+A link to a page that does not exist is shown in red. Following it shows **Create this page**.
+
+## Include a page
+
+Write `![[page.md]]` alone on a line to show that page here, as a section. See [Include syntax](include-syntax.md) for all forms and rules.
+
+When the pointer is over an included section, its file name and an **Edit** button appear at its top right.
+
+## Edit
+
+- **Edit** (Ctrl+E) shows the Markdown text beside the preview. On a phone, switch between **Write** and **Preview**.
+- Changed pages are marked with ● in the page list and in the location bar.
+- **Save** (Ctrl+S) writes every changed page into the folder (Chromium browsers). If a file was changed by another program since it was opened, you are asked before it is overwritten. Pages changed by another program are read again when you come back to the page, unless you changed them here.
+- Without write access, Ctrl+S downloads the current page.
+
+The editor (CodeMirror) works like VS Code: line numbers, syntax colouring, several cursors, column selection, folding of sections, and the same shortcuts (on a Mac, Cmd instead of Ctrl). Each page keeps its own undo history while the wiki is open.
+
+While you edit, the preview follows the cursor: the block being edited is shown level with it. Scrolling the text scrolls the preview to the same place. Turn it off in the settings with **Preview follows the cursor**.
+
+Editor shortcuts:
+
+| Keys | Action |
+| --- | --- |
+| Enter in a list | Starts the next item; on an empty item, ends the list |
+| Tab / Shift+Tab, Ctrl+] / Ctrl+[ | Indent / unindent the selected lines |
+| Ctrl+B / Ctrl+I | Bold / italic (every selection) |
+| Alt+Click, Ctrl+Alt+↑ / ↓ | Add a cursor |
+| Shift+Alt+drag | Select a column |
+| Ctrl+D | Select the word, then add its next occurrence (Ctrl+K Ctrl+D skips it) |
+| Ctrl+Shift+L, Ctrl+F2 | Select every occurrence |
+| Shift+Alt+I | A cursor at the end of each selected line |
+| Ctrl+U / Esc | Undo the last cursor change / keep one cursor |
+| Ctrl+L | Select the line (again: the next one) |
+| Alt+↑ / ↓ | Move the lines |
+| Shift+Alt+↑ / ↓ | Copy the lines above / below |
+| Ctrl+Shift+K | Delete the lines |
+| Ctrl+X / Ctrl+C without a selection | Cut / copy the line |
+| Ctrl+Enter / Ctrl+Shift+Enter | New line below / above |
+| Ctrl+/, Shift+Alt+A | Comment out (`<!-- -->`) |
+| Ctrl+Shift+\\ | Go to the matching bracket |
+| Ctrl+Shift+[ / ], Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J | Fold / unfold the section, fold / unfold all |
+| Ctrl+F, F3 / Shift+F3 | Find (`/re/` for a regular expression), next / previous match |
+| Ctrl+H (Mac: Cmd+Alt+F) | Replace |
+| Ctrl+G | Go to a line |
+| Ctrl+P | Search the wiki |
+
+Brackets and quotes close themselves, and typing one around a selection wraps it. Occurrences of the word under the cursor are highlighted.
+
+The toolbar above the text inserts formatting: bold, italic, heading (each click goes #, ##, ###, then none), link, wiki link, bulleted, numbered and task lists, quote, code, table and Mermaid diagram. List and quote buttons apply to every selected line, or remove the marker when all lines have it.
+
+### Images and files
+
+- **Insert an image** / **Attach a file** (toolbar), **paste** an image (a screenshot, for instance), or **drop** files on the text: the files are added to the wiki and a link is inserted at the cursor.
+- **Rename or move an image or a diagram**: the rename button shown when the pointer is over it (in page view and in the preview), or **Rename / move** when the file itself is open. Leave out the extension to keep it. Every link to the file in the pages is updated (Markdown links and images, `![[…]]`, HTML `src` / `href`, reference definitions; not inside code); with write access, save the changed pages afterwards.
+- A `.drawio` file attached or dropped is shown as a diagram (see [draw.io diagrams](#drawio-diagrams)).
+- Images and diagrams go into `images/`, other files into `files/`, beside the current page; names are cleaned (spaces become `-`) and numbered when taken.
+- With write access, the files are written into the folder at once; otherwise they stay in the page (and in the browser with **Keep in this browser**), and are part of **Download .zip**.
+
+### Diagrams
+
+The diagram button opens the Mermaid editor: the source on the left, a live preview on the right. **Start from a template** offers flowchart, sequence, class, state, entity relationship, Gantt, pie and mind map diagrams. With the cursor inside a ` ```mermaid ` block, the editor opens that block and **Apply** replaces it; otherwise **Insert** adds a new block. Ctrl+Enter applies, Tab indents.
+
+In page view, the pencil shown when the pointer is over a diagram opens the editor on that diagram, in the page it comes from (an included page too).
+
+- **Source**: buttons above it insert the usual statements of the current kind of diagram (node, link, participant, message, class, state, task…) below the cursor line; for a flowchart, a menu sets the direction.
+- **Preview**: the wheel zooms, dragging moves the diagram; **−**, **+**, **Fit** (key 0) and **100 %** (key 1) are in the corner. When the source has an error, the last correct drawing stays, dimmed, under the message; click the message to select the faulty line.
+- **On the diagram**: a click selects the element and its source; the nodes named on the cursor line are highlighted. A double-click (or F2) renames a node or a link label in place. In a flowchart, the selected node has a small toolbar: **Add linked node**, **Shape**, **Rename**, **Delete** (also the Delete key while its source is selected); Shift+drag from one node to another links them. Ctrl+Z undoes each change.
+
+### draw.io diagrams
+
+A `.drawio` (or `.dio`) file of the wiki is drawn in the page, offline, with the bundled draw.io viewer:
+
+| Syntax | Result |
+| --- | --- |
+| `![[schema.drawio]]` | The diagram (its first page). |
+| `![[schema.drawio#Page name]]`, `![[schema.drawio#2]]` | One page of the diagram, by name or number. |
+| `![[schema.drawio\|400]]` | Fitted to a width in pixels. |
+| `![Alt](schema.drawio)` | Also accepted. |
+
+Opening the `.drawio` file itself (a link to it, for instance) shows the diagram. The diagram follows the light / dark theme. Web links in a diagram open in a new tab; relative links lead to wiki pages, like Markdown links. **Create or edit a diagram** with draw.io itself, opened over the page:
+
+- **draw.io diagram** (editor toolbar): with the cursor on a line that shows a `.drawio` file, edits that diagram; otherwise asks for a name and creates `images/name.drawio` beside the page, then inserts `![[images/name.drawio]]` at the cursor on the first save.
+- In page view (and in the preview), the pencil shown over a diagram edits it.
+- Diagrams have a single page: the editor shows no page tabs or page menus, and only the first page of a file is kept when it is saved.
+- In draw.io, **Save & Exit** writes the file (at once into the folder with write access) and refreshes the page; **Exit** or the close button leaves without saving.
+
+The editor is loaded from `https://embed.diagrams.net/`, so it needs the internet, and the diagram being edited is handed to that page (draw.io runs in the browser and does not store it). To stay offline, serve draw.io on your network (for instance the `jgraph/drawio` Docker image) and enter its address under **draw.io editor** in the settings. Viewing diagrams never needs the internet. Files exported as `.drawio.svg` or `.drawio.png` are ordinary images.
+
+## Manage pages
+
+| Button | Action |
+| --- | --- |
+| **+** (left panel) | New page. Type a path such as `notes/ideas` to create folders. |
+| Rename / move | Change the name or folder of the current page. Links pointing to it are not changed. For an image or a diagram, they are. |
+| Download | Download the current page. |
+| Delete | Delete the current page (from the folder too, with write access). |
+| **Download .zip** | Download every file of the wiki. |
+
+## Settings
+
+The settings button, at the right end of the top bar:
+
+- **Language** and **Light / Dark theme**, remembered by the browser.
+- **draw.io editor**: address of the draw.io used to edit diagrams (empty: `https://embed.diagrams.net/`).
+- **Show the table of contents** (On this page, at the right) and **Full-width pages** (no limit on the text width).
+- Drag the border of the page list, of the editor or of *On this page* to resize it (or focus it and use ← →); double-click a border to reset it. **Reset the layout** restores every size and option. The layout is remembered by the browser.
+- **Keep in this browser**: a wiki that was not opened with write access (Firefox, Safari, dropped files, new empty wiki) is stored in the browser with its changes, and comes back after a reload.
+- **Clear browser storage**: erases the kept wiki and the last folder.
+
+## Markdown
+
+The help button (?) lists the syntax. Supported: GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks), footnotes, code blocks coloured by language, ` ```mermaid ` diagrams, draw.io diagrams (`![[file.drawio]]`), `$…$` and `$$…$$` maths, raw HTML (scripts are removed). Table columns are aligned with `:--`, `:-:` and `--:`; text, images and tables are centred or right-aligned with `<div align="center">`, `<p align="right">`, `<center>` or `style="text-align: center"` (leave a blank line after the opening tag for Markdown inside it).

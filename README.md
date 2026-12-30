@@ -1,1 +1,80 @@
 # html_md
+
+A local web page to browse and edit a folder of Markdown files like a wiki: page tree, search, wiki links, backlinks, and pages included inside other pages.
+
+Everything runs in the browser. Your files are never uploaded.
+
+**[Read the user guide](docs/user-guide.md)** · **[Include syntax](docs/include-syntax.md)**
+
+## Getting started
+
+Download `index.html` and double-click it. This single file contains everything (styles, scripts, libraries), so there is nothing to install and it works offline.
+
+Click **Open folder** and choose a folder of `.md` files, or drop it on the page. To try it, open [`docs/example-wiki`](docs/example-wiki).
+
+| Browser | Opening a folder | Saving |
+| --- | --- | --- |
+| Chrome, Edge, Opera, Brave | Read and write access | **Save** (Ctrl+S) writes the changed files into the folder. |
+| Firefox, Safari | Read only | Changes stay in the page: download the page or the whole wiki as a `.zip`. Tick **Keep in this browser** in the settings to find them again after closing the page. |
+
+The interface is in English by default. French, German, Spanish, Italian, Portuguese and Dutch can be chosen in the settings menu.
+
+## Features
+
+| Feature | Details |
+| --- | --- |
+| Page tree | Folders and pages, filter box. A drawer on phones. |
+| Wiki links | `[[Page name]]`, `[[folder/page.md\|Label]]`, `[[Page#Heading]]`, and standard relative Markdown links. A link to a missing page is red; following it offers to create the page. |
+| Includes | `![[page.md]]` on its own line shows that page here as a section. `![[page.md#Heading]]` shows one section. [Details](docs/include-syntax.md). |
+| draw.io | `![[schema.drawio]]` shows a diagram offline; create and edit diagrams in draw.io from the editor or the page. |
+| Edit | Side-by-side editor and live preview that follows the cursor (tabs on phones). VS Code shortcuts and selections: several cursors, column selection, move / copy lines, find and replace, folding. Lists continue on Enter. |
+| Pages | New page, rename / move, delete, download. Images and diagrams are renamed with their links updated. |
+| Navigation | Breadcrumbs, table of contents, *Linked from* box, browser back / forward. |
+| Search | Ctrl+K, over the names and the text of every page. |
+| Markdown | GitHub Flavored Markdown (tables, task lists, strikethrough), footnotes, code colouring, Mermaid and draw.io diagrams, KaTeX maths, raw HTML (sanitised). |
+| Export | The whole wiki as a `.zip`. |
+| Themes | Light and dark, following the system until switched. |
+
+## Limitations
+
+- Writing to the folder needs a Chromium-based browser.
+- Renaming a page does not update the links that point to it (the number of such pages is shown).
+- Files and folders whose name starts with `.`, and `node_modules`, are ignored.
+- Images referenced by a web address are loaded from the web, as in any Markdown viewer.
+- Editing a draw.io diagram loads draw.io from `embed.diagrams.net` (internet needed), unless the settings point to a draw.io served locally. Viewing diagrams works offline.
+
+## Development
+
+The sources are in `src/`. `index.html` at the root is generated, so do not edit it directly. After a change, rebuild it (no dependencies):
+
+```sh
+scripts/build.sh      # Linux, macOS
+scripts\build.bat     # Windows
+```
+
+| File | Role |
+| --- | --- |
+| `src/index.html` | Page structure |
+| `src/style.css` | Styles, including the phone layout |
+| `src/app.js` | Application code |
+| `src/i18n.js` | Interface texts in every language |
+| `src/vendor/` | Bundled libraries, downloaded by `tools/vendor.sh` |
+
+To add a language, add its code and name to `LANGS` in `src/i18n.js`, then one translation to every row of `TEXTS`.
+
+### Bundled libraries
+
+| Library | Version | Licence |
+| --- | --- | --- |
+| [marked](https://github.com/markedjs/marked) | 18.4.5 | MIT |
+| [marked-footnote](https://github.com/bent10/marked-extensions) | 1.4.0 | MIT |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | 3.5.2 | Apache 2.0 or MPL 2.0 |
+| [highlight.js](https://github.com/highlightjs/highlight.js) | 11.13.0 | BSD 3-Clause |
+| [Mermaid](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |
+| [KaTeX](https://github.com/KaTeX/KaTeX) | 0.19.5 | MIT |
+| [CodeMirror](https://github.com/codemirror/codemirror5) | 5.65.21 | MIT |
+| [draw.io viewer](https://github.com/jgraph/drawio) | 33.0.9 | Apache 2.0 |
+
+## License
+
+[MIT](LICENSE)
