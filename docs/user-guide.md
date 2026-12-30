@@ -10,6 +10,8 @@
 
 The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherwise the first page in alphabetical order.
 
+![Start screen](images/welcome.png)
+
 ## Navigate
 
 - The left panel lists the folders and pages; type in **Filter pages** to narrow it. Under the current page, its headings link to each section. The ☰ button hides or shows the panel (on a phone, opens it).
@@ -17,6 +19,14 @@ The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherw
 - **On this page** (right) lists the headings of the page, included pages' headings too.
 - **Linked from** (bottom) lists the pages that link to, or include, the current page.
 - **Search** (Ctrl+K) looks in the names and the text of every page. Use ↑ ↓ and Enter.
+
+![A page, with the page list, the table of contents and an included page](images/page.png)
+
+![Search results](images/search.png)
+
+On a phone, the page list opens as a drawer from the ☰ button.
+
+<img src="images/phone.png" alt="A page on a phone" width="300">
 
 ## Links
 
@@ -42,6 +52,8 @@ When the pointer is over an included section, its file name and an **Edit** butt
 - Changed pages are marked with ● in the page list and in the location bar.
 - **Save** (Ctrl+S) writes every changed page into the folder (Chromium browsers). If a file was changed by another program since it was opened, you are asked before it is overwritten. Pages changed by another program are read again when you come back to the page, unless you changed them here.
 - Without write access, Ctrl+S downloads the current page.
+
+![Editor and live preview](images/edit.png)
 
 The editor (CodeMirror) works like VS Code: line numbers, syntax colouring, several cursors, column selection, folding of sections, and the same shortcuts (on a Mac, Cmd instead of Ctrl). Each page keeps its own undo history while the wiki is open.
 
@@ -90,6 +102,8 @@ The toolbar above the text inserts formatting: bold, italic, heading (each click
 
 The diagram button opens the Mermaid editor: the source on the left, a live preview on the right. **Start from a template** offers flowchart, sequence, class, state, entity relationship, Gantt, pie and mind map diagrams. With the cursor inside a ` ```mermaid ` block, the editor opens that block and **Apply** replaces it; otherwise **Insert** adds a new block. Ctrl+Enter applies, Tab indents.
 
+![Mermaid diagram editor](images/diagram-editor.png)
+
 In page view, the pencil shown when the pointer is over a diagram opens the editor on that diagram, in the page it comes from (an included page too).
 
 - **Source**: buttons above it insert the usual statements of the current kind of diagram (node, link, participant, message, class, state, task…) below the cursor line; for a flowchart, a menu sets the direction.
@@ -130,6 +144,8 @@ The editor is loaded from `https://embed.diagrams.net/`, so it needs the interne
 
 The settings button, at the right end of the top bar:
 
+![Settings menu](images/settings.png)
+
 - **Language** and **Light / Dark theme**, remembered by the browser.
 - **draw.io editor**: address of the draw.io used to edit diagrams (empty: `https://embed.diagrams.net/`).
 - **Show the table of contents** (On this page, at the right) and **Full-width pages** (no limit on the text width).
@@ -137,6 +153,10 @@ The settings button, at the right end of the top bar:
 - **Keep in this browser**: a wiki that was not opened with write access (Firefox, Safari, dropped files, new empty wiki) is stored in the browser with its changes, and comes back after a reload.
 - **Clear browser storage**: erases the kept wiki and the last folder.
 
+![Dark theme](images/dark.png)
+
 ## Markdown
 
 The help button (?) lists the syntax. Supported: GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks), footnotes, code blocks coloured by language, ` ```mermaid ` diagrams, draw.io diagrams (`![[file.drawio]]`), `$…$` and `$$…$$` maths, raw HTML (scripts are removed). Table columns are aligned with `:--`, `:-:` and `--:`; text, images and tables are centred or right-aligned with `<div align="center">`, `<p align="right">`, `<center>` or `style="text-align: center"` (leave a blank line after the opening tag for Markdown inside it).
+
+![Code, maths and diagrams](images/features.png)

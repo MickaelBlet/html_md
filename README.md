@@ -6,6 +6,8 @@ Everything runs in the browser. Your files are never uploaded.
 
 **[Read the user guide](docs/user-guide.md)** · **[Include syntax](docs/include-syntax.md)**
 
+![Editor and live preview](docs/images/edit.png)
+
 ## Getting started
 
 Download `index.html` and double-click it. This single file contains everything (styles, scripts, libraries), so there is nothing to install and it works offline.
