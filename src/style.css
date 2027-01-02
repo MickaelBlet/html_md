@@ -169,6 +169,7 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 :is(#source, #mmdSource) .cm-em { font-style: italic; }
 :is(#source, #mmdSource) .cm-strikethrough { text-decoration: line-through; }
 :is(#source, #mmdSource) .cm-link { color: var(--accent); }
+#source .cm-hard-break { background: radial-gradient(circle, var(--soft) 1.5px, transparent 2px) 0 50% / 1ch 100% repeat-x; }
 #source .cm-broken-link { text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; }
 :is(#source, #mmdSource) .cm-url, :is(#source, #mmdSource) .cm-formatting, :is(#source, #mmdSource) .cm-hr, :is(#source, #mmdSource) .cm-meta { color: var(--soft); }
 :is(#source, #mmdSource) .cm-comment { color: var(--edit); }

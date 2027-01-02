@@ -63,7 +63,7 @@ When the pointer is over an included section, its file name and an **Edit** butt
 
 The editor (CodeMirror) works like VS Code: line numbers, syntax colouring, several cursors, column selection, folding of sections, and the same shortcuts (on a Mac, Cmd instead of Ctrl). Each page keeps its own undo history while the wiki is open.
 
-While you edit, the preview follows the cursor: the block being edited is shown level with it. Scrolling the text scrolls the preview to the same place. Turn it off in the settings with **Preview follows the cursor**. **Preview on the left** swaps the editor and the preview.
+While you edit, the preview follows the cursor: each time the cursor moves or you type, the block being edited is shown level with it, even after scrolling away. Scrolling the text scrolls the preview to the same place. Turn it off in the settings with **Preview follows the cursor**. **Preview on the left** swaps the editor and the preview.
 
 The text of paragraphs and headings can also be typed directly in the preview: click it (it is outlined on hover) and type. Each change is written into the Markdown text, and the preview is drawn again when you click elsewhere. Links, images, maths, code and coloured text inside them are kept as they are: they can be deleted, not changed. Enter and formatting shortcuts do nothing there, pasted text is inserted as plain text, and Esc leaves the block. Code blocks can be typed in the preview too: there Enter starts a new line, Tab inserts four spaces and pasted text keeps its lines. Each cell of a table can be typed in as well (a `|` typed there is escaped). Lists, quotes, diagrams and included pages are edited in the text only. Undo (Ctrl+Z) in the editor.
 
@@ -95,7 +95,7 @@ Editor shortcuts:
 | Ctrl+P | Search the wiki |
 | Ctrl+Space | Complete the target of a link |
 
-Brackets and quotes close themselves, and typing one around a selection wraps it. Occurrences of the word under the cursor are highlighted. Typing `[[`, `![[`, `](` or `![](` lists the pages and files of the wiki (images only after `!`); type to filter, ↑ / ↓ and Enter to insert the target and close the link. The target is the file's relative path, extension included. Links and images that point to no page or file are underlined in red (hover for the missing path).
+Brackets and quotes close themselves, and typing one around a selection wraps it. Occurrences of the word under the cursor are highlighted. Typing `[[`, `![[`, `](` or `![](` lists the pages and files of the wiki (images only after `!`); type to filter, ↑ / ↓ and Enter to insert the target and close the link. The target is the file's relative path, extension included. Links and images that point to no page or file are underlined in red (hover for the missing path). Two or more spaces at the end of a line (a line break in Markdown) are shown as dots.
 
 The toolbar above the text inserts formatting: bold, italic, heading (each click goes #, ##, ###, then none), link, wiki link, bulleted, numbered and task lists, quote, code, table and Mermaid diagram. The colour button (A) colours the selection: pick a colour of the palette, any colour, or ✕ to remove it. List and quote buttons apply to every selected line, or remove the marker when all lines have it.
 

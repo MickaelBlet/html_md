@@ -668,6 +668,7 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 :is(#source, #mmdSource) .cm-em { font-style: italic; }
 :is(#source, #mmdSource) .cm-strikethrough { text-decoration: line-through; }
 :is(#source, #mmdSource) .cm-link { color: var(--accent); }
+#source .cm-hard-break { background: radial-gradient(circle, var(--soft) 1.5px, transparent 2px) 0 50% / 1ch 100% repeat-x; }
 #source .cm-broken-link { text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; }
 :is(#source, #mmdSource) .cm-url, :is(#source, #mmdSource) .cm-formatting, :is(#source, #mmdSource) .cm-hr, :is(#source, #mmdSource) .cm-meta { color: var(--soft); }
 :is(#source, #mmdSource) .cm-comment { color: var(--edit); }
@@ -29627,6 +29628,8 @@ function onHash() {
     if (editing || layout.edopen) setEditing(files.get(current)?.text != null, true);
     render();
     renderTree();
+    // On the first page of a wiki the editor was hidden (#work) when setEditing refreshed it.
+    if (editing) cm.refresh();
     $('viewPane').scrollTop = 0;
   }
   if (r?.anchor) scrollToAnchor(r.anchor);
@@ -30462,6 +30465,15 @@ const cm = CodeMirror($('source'), {
   foldGutter: true, gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'],
   spellcheck: false, screenReaderLabel: 'Markdown source', inputStyle: 'textarea',
 });
+// Two or more spaces at the end of a non-blank line (a Markdown hard line break): shown as dots (.cm-hard-break).
+cm.addOverlay({
+  token(stream) {
+    if (stream.sol() && /^ *$/.test(stream.string)) { stream.skipToEnd(); return null; }
+    if (stream.match(/^ {2,}$/)) return 'hard-break';
+    if (!stream.match(/^[^ ]+/)) stream.match(/^ +/);
+    return null;
+  },
+});
 function translateEditor() {
   const phrases = Object.fromEntries(CM_PHRASES.map(p => [p, t(p)]));
   cm.setOption('phrases', phrases);
@@ -30525,7 +30537,7 @@ cm.on('changes', () => {
     const pane = $('viewPane'), top = pane.scrollTop;
     render();
     pane.scrollTop = top;
-    followCursor(true);
+    followCursor();
   }, 250);
 });
 
@@ -30624,29 +30636,50 @@ function previewY(line) {
   const next = marks[i + 1], l2 = next ? +next.dataset.line : cm.lineCount(), y2 = next ? y(next) : end();
   return y1 + (y2 - y1) * Math.min(1, (line - l1) / Math.max(1, l2 - l1));
 }
-let followed = { line: -1, at: 0 };
-// Scrolls the preview so that the line of the cursor is level with the cursor.
-function followCursor(force = false) {
+let followed = 0; // when followCursor last scrolled the preview
+let lastSync = null; // followCursor or syncScroll: done again when the preview changes size
+// Scrolls the preview to y. Over the last half screen of the editor, y is drawn toward the end of the preview,
+// so that both ends are shown together (the preview and the editor seldom have the same space below their last block).
+function scrollPreview(y) {
+  const pane = $('viewPane'), s = cm.getScrollInfo(), range = s.height - s.clientHeight, max = pane.scrollHeight - pane.clientHeight;
+  if (range > 0) y += (max - y) * Math.max(0, 1 - (range - s.top) / Math.min(s.clientHeight / 2, range));
+  pane.scrollTop = y;
+}
+// Scrolls the preview so that the line of the cursor is level with the cursor (on each move of the cursor and each input).
+function followCursor() {
   if (!editing || pvEdit || layout.nofollow || document.body.classList.contains('preview')) return;
   const head = cm.getCursor('head');
-  if (!force && head.line === followed.line) return;
   const y = previewY(head.line);
   if (y == null) return;
   const pane = $('viewPane');
-  pane.scrollTop = y - (cm.cursorCoords(head, 'window').top - pane.getBoundingClientRect().top);
-  followed = { line: head.line, at: Date.now() };
+  scrollPreview(y - (cm.cursorCoords(head, 'window').top - pane.getBoundingClientRect().top));
+  followed = Date.now();
+  lastSync = followCursor;
 }
-cm.on('cursorActivity', () => followCursor());
+// On the next frame: when the cursor was out of view, the editor has scrolled to it by then.
+let followFrame = 0;
+cm.on('cursorActivity', () => {
+  cancelAnimationFrame(followFrame);
+  followFrame = requestAnimationFrame(followCursor);
+});
 // Scrolling the editor scrolls the preview to the same place (unless the scroll comes from moving the cursor).
-cm.on('scroll', () => {
-  if (!editing || pvEdit || Date.now() - followed.at < 200) return;
+function syncScroll() {
+  if (!editing || pvEdit) return;
   const top = cm.getScrollInfo().top, l = cm.lineAtHeight(top, 'local');
   const h0 = cm.heightAtLine(l, 'local'), h1 = l + 1 < cm.lineCount() ? cm.heightAtLine(l + 1, 'local') : h0 + 1;
   const y = previewY(l + Math.max(0, Math.min(1, (top - h0) / Math.max(1, h1 - h0))));
   if (y == null) return;
   const pane = $('viewPane');
-  pane.scrollTop = y - (cm.getScrollerElement().getBoundingClientRect().top - pane.getBoundingClientRect().top);
-});
+  scrollPreview(y - (cm.getScrollerElement().getBoundingClientRect().top - pane.getBoundingClientRect().top));
+  lastSync = syncScroll;
+}
+cm.on('scroll', () => { if (Date.now() - followed >= 200) syncScroll(); });
+// Images, diagrams and maths are laid out after the render: the preview is synced again when its height changes.
+let resyncFrame = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(resyncFrame);
+  resyncFrame = requestAnimationFrame(() => lastSync?.());
+}).observe($('page'));
 
 /* ---------- Editor: editable preview ---------- */
 
@@ -32851,7 +32884,7 @@ $('menu').onclick = () => {
 };
 narrow.addEventListener('change', applyLayout);
 $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); saveLayout(); };
-$('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
+$('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(); };
 $('swap').onchange = () => { layout.swap = $('swap').checked; applyLayout(); saveLayout(); };
 $('ext').onchange = () => { layout.ext = $('ext').checked; applyLayout(); saveLayout(); renderTree(); renderCrumbs(); setTitle(); };
 $('edopen').onchange = () => { layout.edopen = $('edopen').checked; saveLayout(); if (layout.edopen && !editing) setEditing(true, true); };
