@@ -571,11 +571,12 @@ function render() {
       finishPage();
       return;
     }
-    page.replaceChildren(el('h1', {}, pageName(current)),
-      el('p', { className: 'hint' }, entry ? t('This file is not a Markdown page.') : t('This page does not exist yet.')),
+    page.replaceChildren(el('h1', {}, entry ? baseName(current) : pageName(current)),
+      entry && IMG.test(current) ? el('p', {}, el('img', { src: fileUrl(current), alt: baseName(current) }))
+        : el('p', { className: 'hint' }, entry ? t('This file is not a Markdown page.') : t('This page does not exist yet.')),
       entry ? el('a', { href: fileUrl(current), download: baseName(current) }, t('Download this file'))
         : el('button', { className: 'primary', onclick: () => createPage(current) }, t('Create this page')));
-    document.title = pageName(current) + ' – ' + wiki.name;
+    document.title = (entry ? baseName(current) : pageName(current)) + ' – ' + wiki.name;
     finishPage();
     return;
   }
@@ -681,11 +682,16 @@ function linksOf(p) {
   linkCache.set(p, { text, links });
   return links;
 }
+// Pages that link to the page or file p.
+function linkingTo(p) {
+  if (files.get(p)?.text != null) return pages().filter(x => x !== p && linksOf(x).has(p));
+  return pages().filter(x => fileRefs(x).some(r => resolveFile(r.file, x) === p));
+}
 function renderBacklinks() {
   const box = $('backlinks'), ul = box.querySelector('ul');
   const all = pages();
   if (linkFiles !== all.length) { linkCache.clear(); linkFiles = all.length; } // resolution changes when pages come and go
-  const from = current && files.get(current)?.text != null ? all.filter(p => p !== current && linksOf(p).has(current)) : [];
+  const from = !current || !files.has(current) ? [] : linkingTo(current);
   ul.replaceChildren(...from.sort(collator.compare).map(p => el('li', {}, el('a', { href: route(p) }, titleOf(p)),
     el('span', { className: 'hint' }, '  ' + p))));
   box.hidden = !from.length;
@@ -697,7 +703,7 @@ const openDirs = new Set();
 function renderTree() {
   const q = $('filter').value.trim().toLowerCase();
   const root = { dirs: new Map(), pages: [] };
-  for (const p of pages()) {
+  for (const p of files.keys()) { // pages and other files (images, diagrams...), to rename, move or delete them
     if (q && !p.toLowerCase().includes(q)) continue;
     let node = root;
     for (const d of p.split('/').slice(0, -1)) {
@@ -706,7 +712,7 @@ function renderTree() {
     }
     node.pages.push(p);
   }
-  const first = p => /^(readme|index|home)\.md$/i.test(baseName(p)) ? 0 : 1;
+  const first = p => /^(readme|index|home)\.md$/i.test(baseName(p)) ? 0 : MD.test(p) ? 1 : 2;
   const list = (node, prefix) => {
     const ul = el('ul', { role: prefix ? 'group' : 'tree' });
     for (const [name, sub] of [...node.dirs].sort((a, b) => collator.compare(a[0], b[0]))) {
@@ -714,12 +720,19 @@ function renderTree() {
       const btn = el('button', { type: 'button', className: 'dir', ariaExpanded: String(open), dataset: { dir: path } },
         el('svg', {}), name);
       btn.firstChild.outerHTML = '<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>';
-      const li = el('li', { role: 'treeitem' }, btn);
+      const act = el('button', { type: 'button', className: 'icon dir-act', title: t('Rename or move the folder'),
+        'aria-label': t('Rename or move the folder'), dataset: { moveDir: path } });
+      act.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-rename"/></svg>';
+      const li = el('li', { role: 'treeitem' }, el('div', { className: 'dir-row' }, btn, act));
       if (open) li.append(list(sub, path));
       ul.append(li);
     }
     for (const p of node.pages.sort((a, b) => first(a) - first(b) || collator.compare(a, b))) {
-      const a = el('a', { href: route(p), dataset: { path: p }, title: p }, pageName(p));
+      const md = MD.test(p), a = el('a', { href: route(p), dataset: { path: p }, title: p }, md ? pageName(p) : baseName(p));
+      if (!md) {
+        a.classList.add('file');
+        a.insertAdjacentHTML('afterbegin', `<svg class="i" aria-hidden="true"><use href="#${IMG.test(p) || DIO.test(p) ? 'i-image' : 'i-file'}"/></svg>`);
+      }
       if (p === current) a.setAttribute('aria-current', 'page');
       if (isDirty(files.get(p))) a.classList.add('dirty');
       ul.append(el('li', { role: 'treeitem' }, a));
@@ -738,6 +751,8 @@ function closeDrawer() {
 }
 $('side').addEventListener('click', e => {
   if (e.target.closest('#tree a')) closeDrawer();
+  const m = e.target.closest('button[data-move-dir]');
+  if (m) { askMoveDir(m.dataset.moveDir); return; }
   const b = e.target.closest('button.dir');
   if (!b) return;
   const d = b.dataset.dir;
@@ -2180,7 +2195,7 @@ async function scanDir(dir) {
 
 function setWiki(info, entries, dirMap) {
   for (const e of files.values()) if (e.url) URL.revokeObjectURL(e.url);
-  files.clear(); dirs.clear(); openDirs.clear(); titles.clear(); linkCache.clear();
+  files.clear(); dirs.clear(); openDirs.clear(); titles.clear(); linkCache.clear(); refCache.clear();
   for (const e of entries) files.set(e.path, e);
   if (dirMap) for (const [k, v] of dirMap) dirs.set(k, v);
   wiki = info;
@@ -2565,30 +2580,59 @@ function relPath(dir, to) {
   while (i < a.length && i < b.length - 1 && a[i] === b[i]) i++;
   return [...Array(a.length - i).fill('..'), ...b.slice(i)].join('/');
 }
-// Every reference of the pages to the file old, as edits that point them to np: Map page -> [start, end, text].
-// Code is left alone; the reference keeps its style (wiki or Markdown link, relative or from the root).
-function linkEdits(old, np) {
-  const out = new Map();
-  for (const page of pages()) {
-    const text = files.get(page).text ?? '', edits = [];
-    const masked = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, m => m.replace(/[^\n]/g, ' ')).replace(/`[^`\n]*`/g, m => ' '.repeat(m.length));
-    const add = (start, ref, encoded) => {
-      const file = ref.split('#')[0];
-      if (!file.trim() || /^[a-z][a-z0-9+.-]*:|^\/\//i.test(file)) return;
-      if (resolveFile(encoded ? safeDecode(file) : file, page) !== old) return;
-      let r = file.trim().startsWith('/') ? '/' + np : relPath(dirOf(page), np);
-      if (encoded) r = r.replace(/[ ()<>%]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
-      edits.push([start, start + file.length, r]);
-    };
+// Every reference of a page to a file: { start, end, file, encoded }, file as written (decoded, without #anchor).
+// Code is left alone.
+const refCache = new Map(); // page -> { text, refs }
+function fileRefs(page) {
+  const text = files.get(page)?.text ?? '', c = refCache.get(page);
+  if (c?.text === text) return c.refs;
+  const refs = [];
+  const masked = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, m => m.replace(/[^\n]/g, ' ')).replace(/`[^`\n]*`/g, m => ' '.repeat(m.length));
+  const add = (start, ref, encoded) => {
+    const file = ref.split('#')[0];
+    if (!file.trim() || /^[a-z][a-z0-9+.-]*:|^\/\//i.test(file)) return;
+    refs.push({ start, end: start + file.length, file: encoded ? safeDecode(file) : file, encoded });
+  };
     for (const m of masked.matchAll(/!?\[\[( *)([^[\]\n|#]*[^[\]\n|# ])/g)) add(m.index + m[0].length - m[2].length, m[2], false);
     for (const m of masked.matchAll(/(!?\[(?:\\.|[^\]\n])*\]\(\s*)(<[^>\n]+>|[^)\s]+)/g))
       add(m.index + m[1].length + (m[2][0] === '<' ? 1 : 0), m[2][0] === '<' ? m[2].slice(1, -1) : m[2], true);
     for (const m of masked.matchAll(/(<(?:img|a|source)\b[^>]*?\b(?:src|href)\s*=\s*["'])([^"'\n]+)/gi)) add(m.index + m[1].length, m[2], true);
-    for (const m of masked.matchAll(/^( {0,3}\[[^\]\n]+\]:[ \t]*<?)([^\s>]+)/gm)) add(m.index + m[1].length, m[2], true);
+  for (const m of masked.matchAll(/^( {0,3}\[[^\]\n]+\]:[ \t]*<?)([^\s>]+)/gm)) add(m.index + m[1].length, m[2], true);
+  refCache.set(page, { text, refs });
+  return refs;
+}
+// Every reference of the pages to the file old, as edits that point them to np: Map page -> [start, end, text].
+// The reference keeps its style (wiki or Markdown link, relative or from the root).
+function linkEdits(old, np) {
+  const out = new Map();
+  for (const page of pages()) {
+    const edits = [];
+    for (const { start, end, file, encoded } of fileRefs(page)) {
+      if (resolveFile(file, page) !== old) continue;
+      let r = file.trim().startsWith('/') ? '/' + np : relPath(dirOf(page), np);
+      if (encoded) r = r.replace(/[ ()<>%]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+      edits.push([start, end, r]);
+    }
     if (edits.length) out.set(page, edits.sort((a, b) => b[0] - a[0]));
   }
   return out;
 }
+// Pages with references that would point to another file, or to none, if the file old became np (null: deleted).
+// References to old are left out when it is renamed: they are updated.
+function refChanges(old, np) {
+  const before = [];
+  for (const page of pages()) for (const r of fileRefs(page)) {
+    const p = resolveFile(r.file, page);
+    if (!(np && p === old)) before.push([page, r.file, p]);
+  }
+  const saved = [...files];
+  files.delete(old);
+  if (np) files.set(np, saved.find(x => x[0] === old)[1]);
+  try { return [...new Set(before.filter(([page, f, p]) => resolveFile(f, page) !== p).map(x => x[0]))]; }
+  finally { files.clear(); for (const [k, v] of saved) files.set(k, v); }
+}
+// A list of pages for a confirmation message.
+const pageList = list => list.sort(collator.compare).slice(0, 12).map(p => '• ' + p).join('\n') + (list.length > 12 ? '\n…' : '');
 
 function askRenameFile(path) {
   let p = prompt(t('New name or location of the file:'), path);
@@ -2598,6 +2642,13 @@ function askRenameFile(path) {
   if (!p || p === path) return;
   if (ext && !/\.[^./]+$/.test(baseName(p))) p += ext; // the extension is kept when left out
   if (files.has(p)) { status(t('A file with this name already exists.'), true); return; }
+  const updated = [...linkEdits(path, p).keys()], moved = refChanges(path, p);
+  if (updated.length || moved.length) {
+    let msg = t('Rename “{path}” to “{to}”?', { path, to: p });
+    if (updated.length) msg += '\n\n' + t('Links that will be updated, in these pages:') + '\n' + pageList(updated);
+    if (moved.length) msg += '\n\n' + t('Links that will point to another file or break, in these pages:') + '\n' + pageList(moved);
+    if (!confirm(msg)) return;
+  }
   renameFile(path, p).catch(fail);
 }
 async function renameFile(old, np) {
@@ -2626,11 +2677,118 @@ async function renameFile(old, np) {
   status(t('Renamed. Links updated: {n}', { n }));
 }
 
+// Moving a folder: every file under it, and every link whose target would change (from the moved pages, or to the moved files).
+function askMoveDir(dir) {
+  if (!wiki) return;
+  let p = prompt(t('New name or location of the folder:'), dir);
+  if (p == null || !p.trim()) return;
+  p = joinPath('', p.trim().replace(/\\/g, '/'));
+  if (!p || p === dir) return;
+  if (p.startsWith(dir + '/')) { status(t('A folder cannot be moved into itself.'), true); return; }
+  const map = new Map([...files.keys()].filter(f => f.startsWith(dir + '/')).map(f => [f, p + f.slice(dir.length)]));
+  if ([...map.values()].some(f => files.has(f))) { status(t('A file with this name already exists.'), true); return; }
+  const edits = moveEdits(map);
+  let msg = t('Move the folder “{path}” to “{to}”? Files: {n}', { path: dir, to: p, n: map.size });
+  if (edits.size) msg += '\n\n' + t('Links that will be updated, in these pages:') + '\n' + pageList([...edits.keys()].map(x => map.get(x) ?? x));
+  if (confirm(msg)) moveDir(dir, p, map, edits).catch(fail);
+}
+// Edits that keep every reference on its target once the files are moved (map: old path -> new path):
+// Map page (old path) -> [start, end, text].
+function moveEdits(map) {
+  const mv = x => map.get(x) ?? x, refs = [];
+  const target = (f, page) => resolveFile(f, page)
+    ?? (MD.test(f) || !/\.[a-z0-9]{1,5}$/i.test(baseName(f)) ? resolvePage(f, page) : null);
+  // Whether f, read from page, names to by its path (not found from the root or by name only): it must go on doing so.
+  const exact = (f, page, to) => {
+    const p = joinPath(f.trim().startsWith('/') ? '' : dirOf(page), f.trim());
+    return [p, p + '.md', p + '/README.md', p + '/index.md'].includes(to);
+  };
+  for (const page of pages()) for (const r of fileRefs(page)) {
+    const to = target(r.file, page);
+    if (to && to !== page) refs.push({ page, r, to, exact: exact(r.file, page, to) });
+  }
+  const saved = [...files];
+  files.clear();
+  for (const [k, v] of saved) files.set(mv(k), v);
+  const out = new Map();
+  try {
+    for (const { page, r, to, exact: ex } of refs) {
+      const np = mv(page), want = mv(to);
+      if (ex ? exact(r.file, np, want) : target(r.file, np) === want) continue;
+      let text = r.file.trim().startsWith('/') ? '/' + want : relPath(dirOf(np), want);
+      if (r.encoded) text = text.replace(/[ ()<>%]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+      if (!out.has(page)) out.set(page, []);
+      out.get(page).push([r.start, r.end, text]);
+    }
+  } finally { files.clear(); for (const [k, v] of saved) files.set(k, v); }
+  for (const list of out.values()) list.sort((a, b) => b[0] - a[0]);
+  return out;
+}
+async function moveDir(dir, np, map, edits) {
+  if (wiki.kind === 'fs' && !await writable()) return;
+  let n = 0;
+  for (const [page, list] of edits) { // the links first, in the pages where they are
+    const pe = files.get(page), d = docs.get(page);
+    let text = pe.text;
+    for (const [s, end, r] of list) text = text.slice(0, s) + r + text.slice(end);
+    n += list.length;
+    if (d && d.getValue() === pe.text) for (const [s, end, r] of list) d.replaceRange(r, d.posFromIndex(s), d.posFromIndex(end), '*rename');
+    else if (d) d.setValue(text);
+    pe.text = text;
+  }
+  for (const [old, to] of map) {
+    const e = files.get(old);
+    if (e.text != null) {
+      const ne = { ...e, path: to, handle: null, url: null };
+      if (wiki.kind === 'fs') {
+        if (e.base != null) { // written as on disk: the links changed above stay to save
+          const text = ne.text;
+          ne.text = e.base;
+          await writeEntry(ne, true);
+          ne.text = text;
+        }
+        if (e.handle) await removeFile(old);
+      }
+      files.delete(old);
+      files.set(to, ne);
+      const d = docs.get(old);
+      if (d) { d.path = to; docs.delete(old); docs.set(to, d); }
+    } else {
+      await putFile(to, e.file);
+      if (wiki.kind === 'fs' && e.handle) await removeFile(old);
+      if (e.url) URL.revokeObjectURL(e.url);
+      files.delete(old);
+    }
+  }
+  if (wiki.kind === 'fs') { // the folders left empty; a folder that still holds a hidden file stays
+    const gone = [...dirs.keys()].filter(d => d === dir || d.startsWith(dir + '/')).sort((a, b) => b.length - a.length);
+    for (const d of gone) {
+      await (await dirHandle(dirOf(d))).removeEntry(baseName(d)).catch(() => {});
+      dirs.delete(d);
+    }
+  }
+  for (const d of [...openDirs]) if (d === dir || d.startsWith(dir + '/')) { openDirs.delete(d); openDirs.add(np + d.slice(dir.length)); }
+  for (let d = dirOf(np); d; d = dirOf(d)) openDirs.add(d);
+  touch();
+  linkCache.clear();
+  updateBar();
+  const cur = map.get(current);
+  if (cur) { current = cur; history.replaceState(null, '', route(cur)); }
+  const pane = $('viewPane'), top = pane.scrollTop;
+  render();
+  renderTree();
+  pane.scrollTop = top;
+  status(t('Renamed. Links updated: {n}', { n }));
+}
+
 $('delete').onclick = async () => {
   const e = files.get(current);
-  if (!e || !confirm(t('Delete “{path}”? This cannot be undone.', { path: current }))) return;
+  if (!e) return;
+  const hit = e.text != null ? linkingTo(current) : refChanges(current, null);
+  if (!confirm(t('Delete “{path}”? This cannot be undone.', { path: current })
+    + (hit.length ? '\n\n' + t('Links that will point to another file or break, in these pages:') + '\n' + pageList(hit) : ''))) return;
   try {
-    if (wiki.kind === 'fs' && e.base != null) {
+    if (wiki.kind === 'fs' && (e.text != null ? e.base != null : e.handle)) {
       if (!await writable()) return;
       await removeFile(current);
     }

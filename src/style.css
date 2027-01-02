@@ -108,6 +108,11 @@ body:not(.open) #side { display: none; }
 #tree .dir[aria-expanded=true] .i { transform: rotate(90deg); }
 #tree a:hover, #tree .dir:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 #tree a[aria-current=page] { background: color-mix(in srgb, var(--accent) 20%, transparent); font-weight: 600; }
+#tree a.file { color: var(--soft); }
+#tree .dir-row { position: relative; display: flex; align-items: center; }
+#tree .dir-act { position: absolute; right: 2px; width: 26px; height: 26px; min-height: 0; padding: 0; opacity: 0; }
+#tree .dir-row:hover .dir-act, #tree .dir-act:focus-visible { opacity: 1; }
+#tree a.file .i { flex: none; width: 14px; height: 14px; }
 #tree a.dirty::after { content: '●'; margin-left: auto; color: var(--accent); font-size: 11px; }
 #mode { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); }
 

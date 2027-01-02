@@ -29,6 +29,8 @@ The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherw
 
 ![Search results](images/search.png)
 
+The page list also shows the other files of the wiki (images, diagrams, attached files, in `images/` and `files/` for instance), after the pages of each folder. Open one to see it, with the pages that link to it, then rename, move, download or delete it from the page bar. To rename or move a whole folder, use the button shown when the pointer is over its name: the links of the pages are updated so that each one keeps its target, and a message lists the pages changed first.
+
 On a phone, the page list opens as a drawer from the ☰ button.
 
 <img src="images/phone.png" alt="A page on a phone" width="300">
@@ -98,7 +100,7 @@ The toolbar above the text inserts formatting: bold, italic, heading (each click
 ### Images and files
 
 - **Insert an image** / **Attach a file** (toolbar), **paste** an image (a screenshot, for instance), or **drop** files on the text: the files are added to the wiki and a link is inserted at the cursor.
-- **Rename or move an image or a diagram**: the rename button shown when the pointer is over it (in page view and in the preview), or **Rename / move** when the file itself is open. Leave out the extension to keep it. Every link to the file in the pages is updated (Markdown links and images, `![[…]]`, HTML `src` / `href`, reference definitions; not inside code); with write access, save the changed pages afterwards.
+- **Rename or move an image or a diagram**: the rename button shown when the pointer is over it (in page view and in the preview), or **Rename / move** when the file itself is open. Leave out the extension to keep it. Every link to the file in the pages is updated (Markdown links and images, `![[…]]`, HTML `src` / `href`, reference definitions; not inside code); with write access, save the changed pages afterwards. Before renaming, a message lists the pages whose links will be updated, and those whose links would point to another file or break (a link by name only, for instance).
 - A `.drawio` file attached or dropped is shown as a diagram (see [draw.io diagrams](#drawio-diagrams)).
 - Images and diagrams go into `images/`, other files into `files/`, beside the current page; names are cleaned (spaces become `-`) and numbered when taken.
 - With write access, the files are written into the folder at once; otherwise they stay in the page (and in the browser with **Keep in this browser**), and are part of **Download .zip**.
@@ -142,7 +144,7 @@ The editor is loaded from `https://embed.diagrams.net/`, so it needs the interne
 | **+** (left panel) | New page. Type a path such as `notes/ideas` to create folders. |
 | Rename / move | Change the name or folder of the current page. Links pointing to it are not changed. For an image or a diagram, they are. |
 | Download | Download the current page. |
-| Delete | Delete the current page (from the folder too, with write access). |
+| Delete | Delete the current page or file (from the folder too, with write access). The confirmation lists the pages whose links will break. |
 | **Download .zip** | Download every file of the wiki. |
 
 ## Settings
