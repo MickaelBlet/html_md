@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Open a wiki from the page address when the page is served over HTTP: `index.html?wiki=my-wiki.zip`, or `?wiki=my-wiki/` for a folder listed by the server (`python3 -m http.server`, nginx `autoindex`, Apache).
+- Launchers `scripts/open.sh` and `scripts/open.bat`: `open.bat <folder|file.zip>` serves the wiki and `index.html` on `localhost` and opens it in the browser.
+- In Chromium browsers, the last folder or `.zip` opens by itself at launch when the browser kept its permission (**Allow on every visit**).
 - While editing, a small mark in the left margin of the preview shows the line of the editor cursor; its height is one line of the block there (heading, paragraph, code...), or the height of an image, diagram or display maths.
 - While editing, the table cell of the editor cursor is highlighted in the preview.
 - While editing, a click on a heading in the page list puts the editor cursor on its line, and the highlighted heading follows the cursor.
@@ -52,3 +55,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Resizable page list and editor; the page list can be hidden; full-width pages; layout remembered.
 - Light and dark themes; English, French, German, Spanish, Italian, Portuguese and Dutch.
 - Screenshots in the user guide and the README.
+
+### Changed
+
+- The page's content security policy allows requests to its own server (`connect-src 'self'`, was `'none'`), for `?wiki=`; nothing is sent to other sites.
