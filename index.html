@@ -653,7 +653,7 @@ body.dropping main { background: color-mix(in srgb, var(--accent) 12%, transpare
 :is(#source, #mmdSource) .CodeMirror-matchingbracket { color: inherit !important; outline: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); }
 :is(#source, #mmdSource) .CodeMirror-nonmatchingbracket { color: var(--bad) !important; }
 :is(#source, #mmdSource) .cm-searching { background: color-mix(in srgb, #f5b400 35%, transparent); }
-:is(#source, #mmdSource) .CodeMirror-foldmarker { color: var(--accent); text-shadow: none; font-family: inherit; }
+:is(#source, #mmdSource) .CodeMirror-foldmarker { color: var(--accent); text-shadow: none; font-family: inherit; margin-left: 6px; padding: 0 3px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 3px; }
 :is(#source, #mmdSource) .CodeMirror-foldgutter-open, :is(#source, #mmdSource) .CodeMirror-foldgutter-folded { color: var(--soft); }
 :is(#source, #mmdSource) .CodeMirror-dialog { background: var(--panel); color: var(--ink); padding: 6px 12px; font: 13px/1.4 system-ui, sans-serif; }
 :is(#source, #mmdSource) .CodeMirror-dialog-top { border-bottom: 1px solid var(--line); }
@@ -973,6 +973,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
   <label class="check"><input type="checkbox" id="follow"> Preview follows the cursor</label>
   <label class="check"><input type="checkbox" id="swap"> Preview on the left</label>
   <label class="check"><input type="checkbox" id="ext"> Show the .md extension</label>
+  <label class="check"><input type="checkbox" id="edopen"> Open pages in the editor</label>
   <label class="field"><span>draw.io editor</span> <input id="drawioUrl" type="url" spellcheck="false" autocomplete="off"></label>
   <p class="hint">Address of the draw.io used to edit diagrams. The default one needs the internet; a draw.io served on your network keeps the diagrams there.</p>
   <p class="hint">Drag the borders of the panels to resize them; double-click a border to reset it.</p>
@@ -29399,6 +29400,7 @@ const TEXTS = [
   ['(Use line:column or scroll% syntax)', '(Syntaxe ligne:colonne ou défilement%)', '(Syntax Zeile:Spalte oder Bildlauf%)', '(Sintaxis línea:columna o desplazamiento%)', '(Sintassi riga:colonna o scorrimento%)', '(Sintaxe linha:coluna ou deslocamento%)', '(Syntaxis regel:kolom of scroll%)'],
   ['Preview follows the cursor', 'L’aperçu suit le curseur', 'Vorschau folgt dem Cursor', 'La vista previa sigue al cursor', 'L’anteprima segue il cursore', 'A pré-visualização segue o cursor', 'Voorbeeld volgt de cursor'],
   ['Preview on the left', 'Aperçu à gauche', 'Vorschau links', 'Vista previa a la izquierda', 'Anteprima a sinistra', 'Pré-visualização à esquerda', 'Voorbeeld links'],
+  ['Open pages in the editor', 'Ouvrir les pages dans l’éditeur', 'Seiten im Editor öffnen', 'Abrir las páginas en el editor', 'Apri le pagine nell’editor', 'Abrir as páginas no editor', 'Pagina’s openen in de editor'],
   ['Show the .md extension', 'Afficher l’extension .md', 'Endung .md anzeigen', 'Mostrar la extensión .md', 'Mostra l’estensione .md', 'Mostrar a extensão .md', 'Extensie .md tonen'],
   ['Editor (as in VS Code)', 'Éditeur (comme dans VS Code)', 'Editor (wie in VS Code)', 'Editor (como en VS Code)', 'Editor (come in VS Code)', 'Editor (como no VS Code)', 'Editor (zoals in VS Code)'],
   ['Add a cursor', 'Ajouter un curseur', 'Cursor hinzufügen', 'Añadir un cursor', 'Aggiungi un cursore', 'Adicionar um cursor', 'Cursor toevoegen'],
@@ -29622,7 +29624,7 @@ function onHash() {
   if (changed) {
     current = r?.path ?? null;
     if (current) for (let d = dirOf(current); d; d = dirOf(d)) openDirs.add(d);
-    if (editing) setEditing(files.get(current)?.text != null, true);
+    if (editing || layout.edopen) setEditing(files.get(current)?.text != null, true);
     render();
     renderTree();
     $('viewPane').scrollTop = 0;
@@ -30603,10 +30605,17 @@ function previewY(line) {
   const marks = page.querySelectorAll('.ln'); // in document order, also inside raw HTML blocks (<center>...)
   if (!marks.length) return null;
   const end = () => page.getBoundingClientRect().bottom - base;
+  // Top of the first shown block after the mark. Hidden blocks (closed <details>...) are skipped,
+  // and a mark with nothing shown after it in its container takes the bottom of the container.
+  const shown = n => n.checkVisibility ? n.checkVisibility({ contentVisibilityAuto: false }) : n.getClientRects().length > 0;
   const y = m => {
-    let n = m.nextElementSibling;
-    while (n?.classList.contains('ln')) n = n.nextElementSibling;
-    return n ? n.getBoundingClientRect().top - base : end();
+    for (let e = m; e.parentElement && e !== page; e = e.parentElement) {
+      let n = e.nextElementSibling;
+      while (n && (n.classList.contains('ln') || !shown(n))) n = n.nextElementSibling;
+      if (n) return n.getBoundingClientRect().top - base;
+      if (e.parentElement !== page && shown(e.parentElement)) return e.parentElement.getBoundingClientRect().bottom - base;
+    }
+    return end();
   };
   let i = -1;
   for (let k = 0; k < marks.length && +marks[k].dataset.line <= line; k++) i = k;
@@ -32793,6 +32802,7 @@ function applyLayout() {
   $('swap').checked = !!layout.swap;
   document.body.classList.toggle('ext', !!layout.ext);
   $('ext').checked = !!layout.ext;
+  $('edopen').checked = !!layout.edopen;
   $('menu').setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('drawer') : !layout.noside));
 }
 const SPLITS = {
@@ -32844,6 +32854,7 @@ $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); sav
 $('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
 $('swap').onchange = () => { layout.swap = $('swap').checked; applyLayout(); saveLayout(); };
 $('ext').onchange = () => { layout.ext = $('ext').checked; applyLayout(); saveLayout(); renderTree(); renderCrumbs(); setTitle(); };
+$('edopen').onchange = () => { layout.edopen = $('edopen').checked; saveLayout(); if (layout.edopen && !editing) setEditing(true, true); };
 $('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); renderTree(); renderCrumbs(); setTitle(); };
 applyLayout();
 

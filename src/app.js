@@ -163,7 +163,7 @@ function onHash() {
   if (changed) {
     current = r?.path ?? null;
     if (current) for (let d = dirOf(current); d; d = dirOf(d)) openDirs.add(d);
-    if (editing) setEditing(files.get(current)?.text != null, true);
+    if (editing || layout.edopen) setEditing(files.get(current)?.text != null, true);
     render();
     renderTree();
     $('viewPane').scrollTop = 0;
@@ -1144,10 +1144,17 @@ function previewY(line) {
   const marks = page.querySelectorAll('.ln'); // in document order, also inside raw HTML blocks (<center>...)
   if (!marks.length) return null;
   const end = () => page.getBoundingClientRect().bottom - base;
+  // Top of the first shown block after the mark. Hidden blocks (closed <details>...) are skipped,
+  // and a mark with nothing shown after it in its container takes the bottom of the container.
+  const shown = n => n.checkVisibility ? n.checkVisibility({ contentVisibilityAuto: false }) : n.getClientRects().length > 0;
   const y = m => {
-    let n = m.nextElementSibling;
-    while (n?.classList.contains('ln')) n = n.nextElementSibling;
-    return n ? n.getBoundingClientRect().top - base : end();
+    for (let e = m; e.parentElement && e !== page; e = e.parentElement) {
+      let n = e.nextElementSibling;
+      while (n && (n.classList.contains('ln') || !shown(n))) n = n.nextElementSibling;
+      if (n) return n.getBoundingClientRect().top - base;
+      if (e.parentElement !== page && shown(e.parentElement)) return e.parentElement.getBoundingClientRect().bottom - base;
+    }
+    return end();
   };
   let i = -1;
   for (let k = 0; k < marks.length && +marks[k].dataset.line <= line; k++) i = k;
@@ -3334,6 +3341,7 @@ function applyLayout() {
   $('swap').checked = !!layout.swap;
   document.body.classList.toggle('ext', !!layout.ext);
   $('ext').checked = !!layout.ext;
+  $('edopen').checked = !!layout.edopen;
   $('menu').setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('drawer') : !layout.noside));
 }
 const SPLITS = {
@@ -3385,6 +3393,7 @@ $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); sav
 $('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
 $('swap').onchange = () => { layout.swap = $('swap').checked; applyLayout(); saveLayout(); };
 $('ext').onchange = () => { layout.ext = $('ext').checked; applyLayout(); saveLayout(); renderTree(); renderCrumbs(); setTitle(); };
+$('edopen').onchange = () => { layout.edopen = $('edopen').checked; saveLayout(); if (layout.edopen && !editing) setEditing(true, true); };
 $('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); renderTree(); renderCrumbs(); setTitle(); };
 applyLayout();
 

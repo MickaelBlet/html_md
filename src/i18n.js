@@ -287,6 +287,7 @@ const TEXTS = [
   ['(Use line:column or scroll% syntax)', '(Syntaxe ligne:colonne ou défilement%)', '(Syntax Zeile:Spalte oder Bildlauf%)', '(Sintaxis línea:columna o desplazamiento%)', '(Sintassi riga:colonna o scorrimento%)', '(Sintaxe linha:coluna ou deslocamento%)', '(Syntaxis regel:kolom of scroll%)'],
   ['Preview follows the cursor', 'L’aperçu suit le curseur', 'Vorschau folgt dem Cursor', 'La vista previa sigue al cursor', 'L’anteprima segue il cursore', 'A pré-visualização segue o cursor', 'Voorbeeld volgt de cursor'],
   ['Preview on the left', 'Aperçu à gauche', 'Vorschau links', 'Vista previa a la izquierda', 'Anteprima a sinistra', 'Pré-visualização à esquerda', 'Voorbeeld links'],
+  ['Open pages in the editor', 'Ouvrir les pages dans l’éditeur', 'Seiten im Editor öffnen', 'Abrir las páginas en el editor', 'Apri le pagine nell’editor', 'Abrir as páginas no editor', 'Pagina’s openen in de editor'],
   ['Show the .md extension', 'Afficher l’extension .md', 'Endung .md anzeigen', 'Mostrar la extensión .md', 'Mostra l’estensione .md', 'Mostrar a extensão .md', 'Extensie .md tonen'],
   ['Editor (as in VS Code)', 'Éditeur (comme dans VS Code)', 'Editor (wie in VS Code)', 'Editor (como en VS Code)', 'Editor (come in VS Code)', 'Editor (como no VS Code)', 'Editor (zoals in VS Code)'],
   ['Add a cursor', 'Ajouter un curseur', 'Cursor hinzufügen', 'Añadir un cursor', 'Aggiungi un cursore', 'Adicionar um cursor', 'Cursor toevoegen'],

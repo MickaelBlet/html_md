@@ -159,6 +159,7 @@ The settings button, at the right end of the top bar:
 - **draw.io editor**: address of the draw.io used to edit diagrams (empty: `https://embed.diagrams.net/`).
 - **Full-width pages** (no limit on the text width).
 - **Show the .md extension**: page names in the page list, the breadcrumbs and the tab title keep their `.md`.
+- **Open pages in the editor**: every page opened (link, page list, back and forward) is shown in edit mode, even after leaving it with **View**.
 - Drag the border of the page list, or of the editor to resize it (or focus it and use ← →); double-click a border to reset it. **Reset the layout** restores every size and option. The layout is remembered by the browser.
 - **Keep in this browser**: a wiki that was not opened with write access (Firefox, Safari, dropped files, new empty wiki) is stored in the browser with its changes, and comes back after a reload.
 - **Clear browser storage**: erases the kept wiki and the last folder.

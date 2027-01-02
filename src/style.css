@@ -154,7 +154,7 @@ body.dropping main { background: color-mix(in srgb, var(--accent) 12%, transpare
 :is(#source, #mmdSource) .CodeMirror-matchingbracket { color: inherit !important; outline: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); }
 :is(#source, #mmdSource) .CodeMirror-nonmatchingbracket { color: var(--bad) !important; }
 :is(#source, #mmdSource) .cm-searching { background: color-mix(in srgb, #f5b400 35%, transparent); }
-:is(#source, #mmdSource) .CodeMirror-foldmarker { color: var(--accent); text-shadow: none; font-family: inherit; }
+:is(#source, #mmdSource) .CodeMirror-foldmarker { color: var(--accent); text-shadow: none; font-family: inherit; margin-left: 6px; padding: 0 3px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 3px; }
 :is(#source, #mmdSource) .CodeMirror-foldgutter-open, :is(#source, #mmdSource) .CodeMirror-foldgutter-folded { color: var(--soft); }
 :is(#source, #mmdSource) .CodeMirror-dialog { background: var(--panel); color: var(--ink); padding: 6px 12px; font: 13px/1.4 system-ui, sans-serif; }
 :is(#source, #mmdSource) .CodeMirror-dialog-top { border-bottom: 1px solid var(--line); }
