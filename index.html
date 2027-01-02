@@ -628,7 +628,7 @@ body.dropping main { background: color-mix(in srgb, var(--accent) 12%, transpare
 #crumbs li:last-child { color: var(--ink); font-weight: 600; }
 #crumbs a { color: inherit; }
 
-#work { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+#work { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 #editorPane { position: relative; display: none; min-height: 0; flex-direction: column; border-right: 1px solid var(--line); }
 #edTabs { display: none; }
 #source { position: relative; flex: 1; min-height: 0; background: var(--paper); }
@@ -672,14 +672,7 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 :is(#source, #mmdSource) .cm-tag, :is(#source, #mmdSource) .cm-attribute, :is(#source, #mmdSource) .cm-string { color: var(--move); }
 :is(#source, #mmdSource) .cm-variable-2, :is(#source, #mmdSource) .cm-variable-3, :is(#source, #mmdSource) .cm-keyword { color: inherit; }
 #viewPane { min-height: 0; overflow: auto; padding: 24px 32px 60px; }
-#toc { width: var(--toc-w, 230px); overflow: auto; padding: 24px 16px; border-left: 1px solid var(--line); font-size: 13px; }
-#toc h2, #backlinks h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); margin: 0 0 8px; }
-#toc ol { list-style: none; margin: 0; padding: 0; }
-#toc li { margin: 3px 0; }
-#toc a { color: inherit; text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; }
-#toc a:hover { color: var(--accent); }
-#toc a.active { color: var(--accent); font-weight: 600; }
-#toc .l3 { padding-left: 12px; } #toc .l4 { padding-left: 24px; }
+#backlinks h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); margin: 0 0 8px; }
 /* Headings of the current page, under its entry in the page list. */
 #tree ul.heads { margin: 2px 0 4px; padding: 0 0 0 10px; border-left: 1px solid var(--line); margin-left: 14px; font-size: 13px; }
 #tree ul.heads a { min-height: 26px; color: var(--soft); padding-top: 2px; padding-bottom: 2px; }
@@ -690,7 +683,6 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 
 body.editing #work { grid-template-columns: min(var(--ed-w, 50%), calc(100% - 200px)) minmax(0, 1fr); }
 body.editing #editorPane { display: flex; }
-body.editing #toc { display: none; }
 #edTools { flex: none; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 4px 8px;
   background: var(--panel); border-bottom: 1px solid var(--line); }
 #edTools button { min-height: 32px; padding: 4px 6px; }
@@ -718,8 +710,6 @@ body.editing #edit { background: var(--edit); color: var(--paper); }
 .split:hover::after, .split:active::after, .split:focus-visible::after { background: var(--accent); }
 .split:focus-visible { outline: none; }
 #sideSplit, #edSplit { right: -4px; }
-#tocSplit { right: calc(var(--toc-w, 230px) - 4px); }
-#toc[hidden] + #tocSplit, body.editing #tocSplit, body.notoc #tocSplit, body.notoc #toc { display: none !important; }
 body.resizing { cursor: col-resize; user-select: none; }
 body.noside #side { display: none; }
 body.wide .md, body.wide #backlinks { max-width: none; }
@@ -861,9 +851,6 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 #helpTable tr.sec td { padding-top: 14px; font-weight: 600; border-bottom: 0; color: var(--accent); font-family: inherit; }
 
 /* ---------- Narrow screens ---------- */
-@media (max-width: 1100px) {
-  #toc, #tocSplit { display: none !important; }
-}
 @media (max-width: 900px) {
   #menu { display: inline-flex; }
   .split { display: none !important; }
@@ -891,7 +878,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   #edit span { display: none; }
 }
 @media print {
-  .bar, #side, #pagebar, #toc, #backlinks, .inc-head, .mmd-edit, .fig-tools { display: none !important; }
+  .bar, #side, #pagebar, #backlinks, .inc-head, .mmd-edit, .fig-tools { display: none !important; }
   body, html { overflow: visible; height: auto; display: block; }
   #layout, main, #work, #viewPane { display: block; overflow: visible; }
 }
@@ -966,7 +953,6 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
 <div id="settings" popover role="group" aria-label="Settings">
   <label class="field"><span>Language</span> <select id="lang"></select></label>
   <button type="button" id="theme"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span></span></button>
-  <label class="check"><input type="checkbox" id="showToc"> Show the table of contents</label>
   <label class="check"><input type="checkbox" id="wide"> Full-width pages</label>
   <label class="check"><input type="checkbox" id="follow"> Preview follows the cursor</label>
   <label class="field"><span>draw.io editor</span> <input id="drawioUrl" type="url" spellcheck="false" autocomplete="off"></label>
@@ -1060,8 +1046,6 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
         <article id="page" class="md"></article>
         <aside id="backlinks" hidden><h2>Linked from</h2><ul></ul></aside>
       </div>
-      <nav id="toc" aria-label="On this page" hidden><h2>On this page</h2><ol></ol></nav>
-      <div class="split" id="tocSplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize" title="Resize"></div>
     </div>
   </main>
 </div>
@@ -29371,7 +29355,6 @@ const TEXTS = [
   ['Insert', 'Insérer', 'Einfügen', 'Insertar', 'Inserisci', 'Inserir', 'Invoegen'],
   ['Apply', 'Appliquer', 'Übernehmen', 'Aplicar', 'Applica', 'Aplicar', 'Toepassen'],
   // Layout
-  ['Show the table of contents', 'Afficher la table des matières', 'Inhaltsverzeichnis anzeigen', 'Mostrar el índice', "Mostra l'indice", 'Mostrar o índice', 'Inhoudsopgave tonen'],
   ['Full-width pages', 'Pages en pleine largeur', 'Seiten in voller Breite', 'Páginas a todo el ancho', 'Pagine a tutta larghezza', 'Páginas em largura total', 'Pagina’s over de volle breedte'],
   ['Drag the borders of the panels to resize them; double-click a border to reset it.',
     'Faites glisser les bords des panneaux pour les redimensionner ; double-cliquez sur un bord pour le réinitialiser.',
@@ -30054,7 +30037,7 @@ function render() {
   finishPage();
 }
 function finishPage() {
-  renderToc();
+  renderHeads();
   renderBacklinks();
 }
 
@@ -30083,36 +30066,32 @@ function titleOf(p) {
   return title;
 }
 
-function renderToc() {
-  const toc = $('toc'), ol = toc.querySelector('ol');
+// The headings of the current page, under its entry in the page list.
+let sideHeads = [];
+function renderHeads() {
   const heads = [...$('page').querySelectorAll('h1, h2, h3, h4')].filter(h => h.id && !h.closest('.footnotes'));
   if (heads[0]?.tagName === 'H1' && heads.filter(h => h.tagName === 'H1').length === 1) heads.shift();
   const min = Math.min(...heads.map(h => +h.tagName[1]));
-  ol.replaceChildren(...heads.map(h => el('li', { className: 'l' + (+h.tagName[1] - min + 2) },
-    el('a', { href: route(current, h.id), dataset: { id: h.id } }, h.textContent))));
-  toc.hidden = heads.length < 2;
   sideHeads = heads.map(h => ({ id: h.id, level: +h.tagName[1] - min + 2, text: h.textContent }));
   renderSideHeads();
 }
-// The headings of the current page, under its entry in the page list.
-let sideHeads = [];
 function renderSideHeads() {
   document.querySelector('#tree ul.heads')?.remove();
   const a = document.querySelector('#tree a[aria-current=page]');
   if (a && sideHeads.length) a.after(el('ul', { className: 'heads', ariaLabel: t('On this page') },
     ...sideHeads.map(h => el('li', { className: 'l' + h.level }, el('a', { href: route(current, h.id), dataset: { id: h.id } }, h.text)))));
-  markToc();
+  markHeads();
 }
-function markToc() {
+function markHeads() {
   const top = $('viewPane').getBoundingClientRect().top;
   let active = '';
   for (const { id } of sideHeads) {
     const h = document.getElementById(id);
     if (h && h.getBoundingClientRect().top - top < 40) active = id;
   }
-  for (const a of document.querySelectorAll('#toc a, #tree .heads a')) a.classList.toggle('active', a.dataset.id === active);
+  for (const a of document.querySelectorAll('#tree .heads a')) a.classList.toggle('active', a.dataset.id === active);
 }
-$('viewPane').addEventListener('scroll', () => requestAnimationFrame(markToc), { passive: true });
+$('viewPane').addEventListener('scroll', () => requestAnimationFrame(markHeads), { passive: true });
 
 /* ---------- Backlinks ---------- */
 
@@ -32497,7 +32476,7 @@ $('keepReset').onclick = () => {
 
 /* ---------- Layout ---------- */
 
-// Panel widths (px) and toggles, remembered by the browser. Widths are CSS variables: --side-w, --ed-w, --toc-w.
+// Panel widths (px) and toggles, remembered by the browser. Widths are CSS variables: --side-w, --ed-w.
 let layout = {};
 try { layout = JSON.parse(localStorage.getItem('html_md.layout')) || {}; } catch { /* defaults */ }
 const narrow = matchMedia('(max-width: 900px)');
@@ -32506,11 +32485,9 @@ function saveLayout() {
 }
 function applyLayout() {
   const s = document.documentElement.style;
-  for (const k of ['side', 'ed', 'toc']) layout[k] ? s.setProperty(`--${k}-w`, layout[k] + 'px') : s.removeProperty(`--${k}-w`);
+  for (const k of ['side', 'ed']) layout[k] ? s.setProperty(`--${k}-w`, layout[k] + 'px') : s.removeProperty(`--${k}-w`);
   document.body.classList.toggle('noside', !!layout.noside);
-  document.body.classList.toggle('notoc', !!layout.notoc);
   document.body.classList.toggle('wide', !!layout.wide);
-  $('showToc').checked = !layout.notoc;
   $('wide').checked = !!layout.wide;
   $('follow').checked = !layout.nofollow;
   $('menu').setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('drawer') : !layout.noside));
@@ -32518,7 +32495,6 @@ function applyLayout() {
 const SPLITS = {
   sideSplit: { key: 'side', min: 160, max: () => 600, size: () => $('side').offsetWidth, sign: 1 },
   edSplit: { key: 'ed', min: 200, max: () => $('work').clientWidth - 200, size: () => $('editorPane').offsetWidth, sign: 1 },
-  tocSplit: { key: 'toc', min: 140, max: () => 500, size: () => $('toc').offsetWidth, sign: -1 },
 };
 function resizePanel(id, w) {
   const c = SPLITS[id];
@@ -32561,7 +32537,6 @@ $('menu').onclick = () => {
   applyLayout();
 };
 narrow.addEventListener('change', applyLayout);
-$('showToc').onchange = () => { layout.notoc = !$('showToc').checked; applyLayout(); saveLayout(); };
 $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); saveLayout(); };
 $('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
 $('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); };

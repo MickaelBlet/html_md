@@ -31,7 +31,7 @@ The interface is in English by default. French, German, Spanish, Italian, Portug
 | draw.io | `![[schema.drawio]]` shows a diagram offline; create and edit diagrams in draw.io from the editor or the page. |
 | Edit | Side-by-side editor and live preview that follows the cursor (tabs on phones). VS Code shortcuts and selections: several cursors, column selection, move / copy lines, find and replace, folding. Lists continue on Enter. |
 | Pages | New page, rename / move, delete, download. Images and diagrams are renamed with their links updated. |
-| Navigation | Breadcrumbs, table of contents, *Linked from* box, browser back / forward. |
+| Navigation | Breadcrumbs, headings of the current page in the page list, *Linked from* box, browser back / forward. |
 | Search | Ctrl+K, over the names and the text of every page. |
 | Markdown | GitHub Flavored Markdown (tables, task lists, strikethrough), footnotes, code colouring, Mermaid and draw.io diagrams, KaTeX maths, raw HTML (sanitised). |
 | Export | The whole wiki as a `.zip`. |

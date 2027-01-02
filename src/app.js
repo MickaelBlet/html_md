@@ -598,7 +598,7 @@ function render() {
   finishPage();
 }
 function finishPage() {
-  renderToc();
+  renderHeads();
   renderBacklinks();
 }
 
@@ -627,36 +627,32 @@ function titleOf(p) {
   return title;
 }
 
-function renderToc() {
-  const toc = $('toc'), ol = toc.querySelector('ol');
+// The headings of the current page, under its entry in the page list.
+let sideHeads = [];
+function renderHeads() {
   const heads = [...$('page').querySelectorAll('h1, h2, h3, h4')].filter(h => h.id && !h.closest('.footnotes'));
   if (heads[0]?.tagName === 'H1' && heads.filter(h => h.tagName === 'H1').length === 1) heads.shift();
   const min = Math.min(...heads.map(h => +h.tagName[1]));
-  ol.replaceChildren(...heads.map(h => el('li', { className: 'l' + (+h.tagName[1] - min + 2) },
-    el('a', { href: route(current, h.id), dataset: { id: h.id } }, h.textContent))));
-  toc.hidden = heads.length < 2;
   sideHeads = heads.map(h => ({ id: h.id, level: +h.tagName[1] - min + 2, text: h.textContent }));
   renderSideHeads();
 }
-// The headings of the current page, under its entry in the page list.
-let sideHeads = [];
 function renderSideHeads() {
   document.querySelector('#tree ul.heads')?.remove();
   const a = document.querySelector('#tree a[aria-current=page]');
   if (a && sideHeads.length) a.after(el('ul', { className: 'heads', ariaLabel: t('On this page') },
     ...sideHeads.map(h => el('li', { className: 'l' + h.level }, el('a', { href: route(current, h.id), dataset: { id: h.id } }, h.text)))));
-  markToc();
+  markHeads();
 }
-function markToc() {
+function markHeads() {
   const top = $('viewPane').getBoundingClientRect().top;
   let active = '';
   for (const { id } of sideHeads) {
     const h = document.getElementById(id);
     if (h && h.getBoundingClientRect().top - top < 40) active = id;
   }
-  for (const a of document.querySelectorAll('#toc a, #tree .heads a')) a.classList.toggle('active', a.dataset.id === active);
+  for (const a of document.querySelectorAll('#tree .heads a')) a.classList.toggle('active', a.dataset.id === active);
 }
-$('viewPane').addEventListener('scroll', () => requestAnimationFrame(markToc), { passive: true });
+$('viewPane').addEventListener('scroll', () => requestAnimationFrame(markHeads), { passive: true });
 
 /* ---------- Backlinks ---------- */
 
@@ -3041,7 +3037,7 @@ $('keepReset').onclick = () => {
 
 /* ---------- Layout ---------- */
 
-// Panel widths (px) and toggles, remembered by the browser. Widths are CSS variables: --side-w, --ed-w, --toc-w.
+// Panel widths (px) and toggles, remembered by the browser. Widths are CSS variables: --side-w, --ed-w.
 let layout = {};
 try { layout = JSON.parse(localStorage.getItem('html_md.layout')) || {}; } catch { /* defaults */ }
 const narrow = matchMedia('(max-width: 900px)');
@@ -3050,11 +3046,9 @@ function saveLayout() {
 }
 function applyLayout() {
   const s = document.documentElement.style;
-  for (const k of ['side', 'ed', 'toc']) layout[k] ? s.setProperty(`--${k}-w`, layout[k] + 'px') : s.removeProperty(`--${k}-w`);
+  for (const k of ['side', 'ed']) layout[k] ? s.setProperty(`--${k}-w`, layout[k] + 'px') : s.removeProperty(`--${k}-w`);
   document.body.classList.toggle('noside', !!layout.noside);
-  document.body.classList.toggle('notoc', !!layout.notoc);
   document.body.classList.toggle('wide', !!layout.wide);
-  $('showToc').checked = !layout.notoc;
   $('wide').checked = !!layout.wide;
   $('follow').checked = !layout.nofollow;
   $('menu').setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('drawer') : !layout.noside));
@@ -3062,7 +3056,6 @@ function applyLayout() {
 const SPLITS = {
   sideSplit: { key: 'side', min: 160, max: () => 600, size: () => $('side').offsetWidth, sign: 1 },
   edSplit: { key: 'ed', min: 200, max: () => $('work').clientWidth - 200, size: () => $('editorPane').offsetWidth, sign: 1 },
-  tocSplit: { key: 'toc', min: 140, max: () => 500, size: () => $('toc').offsetWidth, sign: -1 },
 };
 function resizePanel(id, w) {
   const c = SPLITS[id];
@@ -3105,7 +3098,6 @@ $('menu').onclick = () => {
   applyLayout();
 };
 narrow.addEventListener('change', applyLayout);
-$('showToc').onchange = () => { layout.notoc = !$('showToc').checked; applyLayout(); saveLayout(); };
 $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); saveLayout(); };
 $('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
 $('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); };

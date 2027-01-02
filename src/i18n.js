@@ -261,7 +261,6 @@ const TEXTS = [
   ['Insert', 'Insérer', 'Einfügen', 'Insertar', 'Inserisci', 'Inserir', 'Invoegen'],
   ['Apply', 'Appliquer', 'Übernehmen', 'Aplicar', 'Applica', 'Aplicar', 'Toepassen'],
   // Layout
-  ['Show the table of contents', 'Afficher la table des matières', 'Inhaltsverzeichnis anzeigen', 'Mostrar el índice', "Mostra l'indice", 'Mostrar o índice', 'Inhoudsopgave tonen'],
   ['Full-width pages', 'Pages en pleine largeur', 'Seiten in voller Breite', 'Páginas a todo el ancho', 'Pagine a tutta larghezza', 'Páginas em largura total', 'Pagina’s over de volle breedte'],
   ['Drag the borders of the panels to resize them; double-click a border to reset it.',
     'Faites glisser les bords des panneaux pour les redimensionner ; double-cliquez sur un bord pour le réinitialiser.',

@@ -19,13 +19,12 @@ The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherw
 
 ## Navigate
 
-- The left panel lists the folders and pages; type in **Filter pages** to narrow it. Under the current page, its headings link to each section. The ☰ button hides or shows the panel (on a phone, opens it).
+- The left panel lists the folders and pages; type in **Filter pages** to narrow it. Under the current page, its headings (included pages' headings too) link to each section; the section being read is highlighted. The ☰ button hides or shows the panel (on a phone, opens it).
 - The location bar shows the current page; the browser's back and forward buttons work.
-- **On this page** (right) lists the headings of the page, included pages' headings too.
 - **Linked from** (bottom) lists the pages that link to, or include, the current page.
 - **Search** (Ctrl+K) looks in the names and the text of every page. Use ↑ ↓ and Enter.
 
-![A page, with the page list, the table of contents and an included page](images/page.png)
+![A page, with the page list and an included page](images/page.png)
 
 ![Search results](images/search.png)
 
@@ -156,8 +155,8 @@ The settings button, at the right end of the top bar:
 
 - **Language** and **Light / Dark theme**, remembered by the browser.
 - **draw.io editor**: address of the draw.io used to edit diagrams (empty: `https://embed.diagrams.net/`).
-- **Show the table of contents** (On this page, at the right) and **Full-width pages** (no limit on the text width).
-- Drag the border of the page list, of the editor or of *On this page* to resize it (or focus it and use ← →); double-click a border to reset it. **Reset the layout** restores every size and option. The layout is remembered by the browser.
+- **Full-width pages** (no limit on the text width).
+- Drag the border of the page list, or of the editor to resize it (or focus it and use ← →); double-click a border to reset it. **Reset the layout** restores every size and option. The layout is remembered by the browser.
 - **Keep in this browser**: a wiki that was not opened with write access (Firefox, Safari, dropped files, new empty wiki) is stored in the browser with its changes, and comes back after a reload.
 - **Clear browser storage**: erases the kept wiki and the last folder.
 

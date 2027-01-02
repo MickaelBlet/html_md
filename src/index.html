@@ -80,7 +80,6 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
 <div id="settings" popover role="group" aria-label="Settings">
   <label class="field"><span>Language</span> <select id="lang"></select></label>
   <button type="button" id="theme"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span></span></button>
-  <label class="check"><input type="checkbox" id="showToc"> Show the table of contents</label>
   <label class="check"><input type="checkbox" id="wide"> Full-width pages</label>
   <label class="check"><input type="checkbox" id="follow"> Preview follows the cursor</label>
   <label class="field"><span>draw.io editor</span> <input id="drawioUrl" type="url" spellcheck="false" autocomplete="off"></label>
@@ -174,8 +173,6 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
         <article id="page" class="md"></article>
         <aside id="backlinks" hidden><h2>Linked from</h2><ul></ul></aside>
       </div>
-      <nav id="toc" aria-label="On this page" hidden><h2>On this page</h2><ol></ol></nav>
-      <div class="split" id="tocSplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize" title="Resize"></div>
     </div>
   </main>
 </div>
