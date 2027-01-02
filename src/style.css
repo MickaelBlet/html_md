@@ -225,13 +225,13 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 /* ---------- Rendered Markdown ---------- */
 .md { max-width: 860px; margin: 0 auto; overflow-wrap: break-word; }
 .md > :first-child, .md > .ln:first-child + * { margin-top: 0; }
-.md > .ln { display: none; }
+.md .ln { display: none; }
 /* Paragraphs and headings typed in the preview (editablePreview) */
-.md > [contenteditable] { cursor: text; border-radius: 3px; outline: 1px solid transparent; outline-offset: 3px; }
-.md > [contenteditable]:hover { outline-color: var(--line); }
-.md > [contenteditable]:focus { outline: 2px solid var(--accent); }
-.md > [contenteditable] .md-atom { cursor: default; }
-.md > [contenteditable] .md-atom a { cursor: pointer; }
+.md .pv-edit { cursor: text; border-radius: 3px; outline: 1px solid transparent; outline-offset: 3px; }
+.md .pv-edit:hover { outline-color: var(--line); }
+.md .pv-edit:focus { outline: 2px solid var(--accent); }
+.md .pv-edit .md-atom { cursor: default; }
+.md .pv-edit .md-atom a { cursor: pointer; }
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.4em 0 .5em; line-height: 1.25; scroll-margin-top: 12px; }
 .md h1 { font-size: 2em; padding-bottom: .25em; border-bottom: 1px solid var(--line); }
 .md h2 { font-size: 1.5em; padding-bottom: .2em; border-bottom: 1px solid var(--line); }

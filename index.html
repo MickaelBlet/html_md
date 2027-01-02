@@ -724,13 +724,13 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 /* ---------- Rendered Markdown ---------- */
 .md { max-width: 860px; margin: 0 auto; overflow-wrap: break-word; }
 .md > :first-child, .md > .ln:first-child + * { margin-top: 0; }
-.md > .ln { display: none; }
+.md .ln { display: none; }
 /* Paragraphs and headings typed in the preview (editablePreview) */
-.md > [contenteditable] { cursor: text; border-radius: 3px; outline: 1px solid transparent; outline-offset: 3px; }
-.md > [contenteditable]:hover { outline-color: var(--line); }
-.md > [contenteditable]:focus { outline: 2px solid var(--accent); }
-.md > [contenteditable] .md-atom { cursor: default; }
-.md > [contenteditable] .md-atom a { cursor: pointer; }
+.md .pv-edit { cursor: text; border-radius: 3px; outline: 1px solid transparent; outline-offset: 3px; }
+.md .pv-edit:hover { outline-color: var(--line); }
+.md .pv-edit:focus { outline: 2px solid var(--accent); }
+.md .pv-edit .md-atom { cursor: default; }
+.md .pv-edit .md-atom a { cursor: pointer; }
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.4em 0 .5em; line-height: 1.25; scroll-margin-top: 12px; }
 .md h1 { font-size: 2em; padding-bottom: .25em; border-bottom: 1px solid var(--line); }
 .md h2 { font-size: 1.5em; padding-bottom: .2em; border-bottom: 1px solid var(--line); }
@@ -29713,7 +29713,7 @@ md.use({
 });
 // While markLines is set, an empty <i class="ln" data-line="n" data-end="e"> goes before each top-level block:
 // lines [n, e) are its source. The preview uses them to follow the editor (see previewY).
-// Paragraphs and headings that can be edited in the preview (see editablePreview) get data-edit, and their inline
+// Paragraphs, headings and code blocks that can be edited in the preview (see editablePreview) get data-edit; the inline
 // tokens are wrapped: text in <span class="md-t">, links, images, maths... in <span class="md-atom">, with their source in data-md (URI-encoded).
 let markLines = false;
 const INLINE_ATOMS = new Set(['link', 'image', 'wiki', 'color', 'math', 'codespan', 'br', 'footnoteRef']);
@@ -29744,7 +29744,8 @@ md.use({
       for (const tok of tokens) {
         if (tok.type !== 'footnotes' && tok.type !== 'space') {
           const end = line + tok.raw.replace(/\n+$/, '').split('\n').length;
-          const edit = (tok.type === 'paragraph' || tok.type === 'heading') && tok.tokens?.length && wrapInline(tok.tokens) ? ` data-edit="${tok.type[0]}"` : '';
+          const edit = (tok.type === 'paragraph' || tok.type === 'heading') && tok.tokens?.length && wrapInline(tok.tokens) ? ` data-edit="${tok.type[0]}"`
+            : tok.type === 'code' && (tok.lang || '').trim().toLowerCase() !== 'mermaid' ? ' data-edit="c"' : '';
           out.push({ type: 'html', block: true, pre: false, raw: '', text: `<i class="ln" data-line="${line}" data-end="${end}"${edit}></i>` });
         }
         out.push(tok);
@@ -30591,7 +30592,7 @@ function markBroken() {
 // previewY gives the position in the preview of a source line, between the blocks around it.
 function previewY(line) {
   const pane = $('viewPane'), page = $('page'), base = pane.getBoundingClientRect().top - pane.scrollTop;
-  const marks = page.querySelectorAll(':scope > .ln');
+  const marks = page.querySelectorAll('.ln'); // in document order, also inside raw HTML blocks (<center>...)
   if (!marks.length) return null;
   const end = () => page.getBoundingClientRect().bottom - base;
   const y = m => {
@@ -30632,22 +30633,24 @@ cm.on('scroll', () => {
 
 /* ---------- Editor: editable preview ---------- */
 
-// While editing, paragraphs and headings of the top page can be typed in the preview (blocks marked data-edit, see markLines).
+// While editing, paragraphs, headings and code blocks of the top page can be typed in the preview (blocks marked data-edit, see markLines).
 // Each change is written back to the source lines of the block; the preview is rendered again when the focus leaves it.
 const PLAIN_ONLY = (() => { try { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only'; } catch { return false; } })();
 const pvText = new WeakMap(); // .md-t span -> its text as rendered
 let pvTimer = 0, pvDirty = false;
 function editableBlock(mark) {
   const b = mark.nextElementSibling;
-  return b && !b.classList.contains('ln') && (mark.dataset.edit === 'p' ? b.tagName === 'P' : isHeading(b)) ? b : null;
+  const kind = mark.dataset.edit;
+  return b && !b.classList.contains('ln') && (kind === 'p' ? b.tagName === 'P' : kind === 'c' ? b.tagName === 'PRE' && b.firstElementChild?.tagName === 'CODE' : isHeading(b)) ? b : null;
 }
 function editablePreview() {
-  for (const mark of $('page').querySelectorAll(':scope > .ln[data-edit]')) {
+  for (const mark of $('page').querySelectorAll('.ln[data-edit]')) {
     const b = editableBlock(mark);
     if (!b) continue;
-    if (!editing) { for (const e of [b, ...b.querySelectorAll('.md-atom')]) e.removeAttribute('contenteditable'); continue; }
+    if (!editing) { b.classList.remove('pv-edit'); for (const e of [b, ...b.querySelectorAll('.md-atom')]) e.removeAttribute('contenteditable'); continue; }
+    b.classList.add('pv-edit');
     b.contentEditable = PLAIN_ONLY ? 'plaintext-only' : 'true';
-    b.spellcheck = true;
+    b.spellcheck = mark.dataset.edit !== 'c';
     for (const a of b.querySelectorAll('.md-atom')) a.contentEditable = 'false';
     for (const t of b.querySelectorAll('.md-t')) pvText.set(t, t.textContent);
   }
@@ -30678,11 +30681,33 @@ const escapeStart = s => s.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2').replace
 // The source lines of a block: what goes before and after its inline content.
 function blockFrame(mark, start, end) {
   const first = cm.getLine(start);
+  if (mark.dataset.edit === 'c') {
+    const open = /^( {0,3})(`{3,}|~{3,})/.exec(first);
+    if (!open) return { code: 'indented' };
+    const last = end - 1 > start ? cm.getLine(end - 1) : '';
+    const closed = new RegExp(`^ {0,3}${open[2][0]}{${open[2].length},}[ \\t]*$`).test(last);
+    return { code: 'fenced', indent: open[1], fence: open[2], pre: first, post: closed ? last : null };
+  }
   if (mark.dataset.edit === 'p') return { pre: /^ */.exec(first)[0], post: '' };
   const atx = /^ {0,3}#{1,6}(?=[ \t]|$)[ \t]*/.exec(first);
   if (!atx) return { pre: /^ */.exec(first)[0], post: '\n' + cm.getLine(end - 1) }; // setext: underline kept
   const rest = first.slice(atx[0].length), close = /(^|[ \t]+)#+[ \t]*$|[ \t]*$/.exec(rest);
   return { pre: atx[0], post: close[0] };
+}
+// Source lines of a code block edited in the preview. The fence is made longer when the code holds one like it.
+function codeMd(s) {
+  const lines = s.el.textContent.replace(/\n$/, '').split('\n');
+  if (s.code === 'indented') return lines.map(l => l && '    ' + l).join('\n');
+  let { pre, post } = s;
+  const c = s.fence[0], fences = lines.map(l => new RegExp(`^ {0,3}(\\${c}{3,})`).exec(l)?.[1].length || 0);
+  const longest = Math.max(0, ...fences);
+  if (longest >= s.fence.length) {
+    const f = c.repeat(longest + 1);
+    pre = pre.replace(s.fence, f);
+    post = post?.replace(/[`~]+/, f) ?? null;
+  }
+  const code = lines.length === 1 && !lines[0] ? [] : lines.map(l => l && s.indent + l); // marked drops the indentation of the fence
+  return [pre, ...code, ...(post == null ? [] : [post])].join('\n');
 }
 function commitPreview() {
   clearTimeout(pvTimer);
@@ -30690,9 +30715,9 @@ function commitPreview() {
   if (!s || cm.getDoc() !== s.doc || s.end > cm.lineCount()) return;
   const from = { line: s.start, ch: 0 }, to = { line: s.end - 1, ch: cm.getLine(s.end - 1).length };
   const old = cm.getRange(from, to), ol = old.split('\n');
-  const nl = (s.pre + escapeStart(inlineMd(s.el)) + s.post).split('\n');
+  const nl = (s.code ? codeMd(s) : s.pre + escapeStart(inlineMd(s.el)) + s.post).split('\n');
   // marked drops the indentation of the following lines: it is put back while the lines stay the same
-  if (nl.length === ol.length) for (let i = 1; i < nl.length; i++) nl[i] = /^[ \t]*/.exec(ol[i])[0] + nl[i].replace(/^[ \t]+/, '');
+  if (!s.code && nl.length === ol.length) for (let i = 1; i < nl.length; i++) nl[i] = /^[ \t]*/.exec(ol[i])[0] + nl[i].replace(/^[ \t]+/, '');
   const text = nl.join('\n');
   if (old === text) return;
   let a = 0, b = 0;
@@ -30706,14 +30731,14 @@ function commitPreview() {
   // The markers of the blocks below follow the new line count, so that they stay right until the next render.
   const end = s.start + text.split('\n').length, d = end - s.end;
   s.mark.dataset.end = s.end = end;
-  if (d) for (let m = s.mark.nextElementSibling; m; m = m.nextElementSibling) {
-    if (!m.classList.contains('ln')) continue;
+  if (d) for (const m of $('page').querySelectorAll('.ln')) {
+    if (!(s.mark.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
     m.dataset.line = +m.dataset.line + d;
     m.dataset.end = +m.dataset.end + d;
   }
   pvDirty = true;
 }
-const pvBlock = n => n?.closest?.('#page > [contenteditable]:not([contenteditable=false])');
+const pvBlock = n => n?.closest?.('#page .pv-edit[contenteditable]:not([contenteditable=false])');
 $('page').addEventListener('focusin', e => {
   const el = pvBlock(e.target);
   if (!el || !editing || el === pvEdit?.el) return;
@@ -30739,18 +30764,20 @@ $('page').addEventListener('input', e => {
 });
 $('page').addEventListener('beforeinput', e => {
   if (!pvBlock(e.target)) return;
-  if (/^(insertParagraph|insertLineBreak|format|insertFromDrop|insertLink)/.test(e.inputType)) e.preventDefault();
+  if (/^(format|insertFromDrop|insertLink)/.test(e.inputType) || (pvEdit?.code ? /^insertParagraph/ : /^(insertParagraph|insertLineBreak)/).test(e.inputType)) e.preventDefault();
 });
 $('page').addEventListener('keydown', e => {
   if (!pvBlock(e.target)) return;
-  if (e.key === 'Enter') e.preventDefault();
+  if (e.key === 'Enter') { e.preventDefault(); if (pvEdit?.code) document.execCommand('insertText', false, '\n'); }
+  else if (e.key === 'Tab' && pvEdit?.code && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); document.execCommand('insertText', false, '    '); }
   else if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); }
   else if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) e.preventDefault();
 });
 $('page').addEventListener('paste', e => {
   if (!pvBlock(e.target)) return;
   e.preventDefault();
-  document.execCommand('insertText', false, (e.clipboardData?.getData('text/plain') ?? '').replace(/\s*[\r\n]+\s*/g, ' '));
+  const text = (e.clipboardData?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n');
+  document.execCommand('insertText', false, pvEdit?.code ? text : text.replace(/\s*\n+\s*/g, ' '));
 });
 $('page').addEventListener('drop', e => { if (pvBlock(e.target)) e.preventDefault(); });
 
