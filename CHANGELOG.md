@@ -59,3 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The page's content security policy allows requests to its own server (`connect-src 'self'`, was `'none'`), for `?wiki=`; nothing is sent to other sites.
+
+### Fixed
+
+- The page list keeps its scroll position when another page is opened (it went back to the top).
