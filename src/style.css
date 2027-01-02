@@ -184,6 +184,10 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 
 body.editing #work { grid-template-columns: min(var(--ed-w, 50%), calc(100% - 200px)) minmax(0, 1fr); }
 body.editing #editorPane { display: flex; }
+/* Preview on the left: the editor moves to the right, its border with it. */
+body.editing.swap #work { grid-template-columns: minmax(0, 1fr) min(var(--ed-w, 50%), calc(100% - 200px)); }
+body.swap #editorPane { order: 2; border-right: 0; border-left: 1px solid var(--line); }
+body.swap #edSplit { right: auto; left: -4px; }
 #edTools { flex: none; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 4px 8px;
   background: var(--panel); border-bottom: 1px solid var(--line); }
 #edTools button { min-height: 32px; padding: 4px 6px; }
@@ -364,7 +368,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   body:not(.drawer) #side { display: none; }
   body.drawer #side { display: flex; }
   #viewPane { padding: 16px 16px 60px; }
-  body.editing #work { grid-template-columns: minmax(0, 1fr); }
+  body.editing #work, body.editing.swap #work { grid-template-columns: minmax(0, 1fr); }
+  body.swap #editorPane { order: 0; }
   body.editing #edTabs { display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   #edTabs button { flex: 1; }
   #edTabs button[aria-selected=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

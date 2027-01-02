@@ -683,6 +683,10 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 
 body.editing #work { grid-template-columns: min(var(--ed-w, 50%), calc(100% - 200px)) minmax(0, 1fr); }
 body.editing #editorPane { display: flex; }
+/* Preview on the left: the editor moves to the right, its border with it. */
+body.editing.swap #work { grid-template-columns: minmax(0, 1fr) min(var(--ed-w, 50%), calc(100% - 200px)); }
+body.swap #editorPane { order: 2; border-right: 0; border-left: 1px solid var(--line); }
+body.swap #edSplit { right: auto; left: -4px; }
 #edTools { flex: none; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; padding: 4px 8px;
   background: var(--panel); border-bottom: 1px solid var(--line); }
 #edTools button { min-height: 32px; padding: 4px 6px; }
@@ -863,7 +867,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   body:not(.drawer) #side { display: none; }
   body.drawer #side { display: flex; }
   #viewPane { padding: 16px 16px 60px; }
-  body.editing #work { grid-template-columns: minmax(0, 1fr); }
+  body.editing #work, body.editing.swap #work { grid-template-columns: minmax(0, 1fr); }
+  body.swap #editorPane { order: 0; }
   body.editing #edTabs { display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   #edTabs button { flex: 1; }
   #edTabs button[aria-selected=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -955,6 +960,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
   <button type="button" id="theme"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span></span></button>
   <label class="check"><input type="checkbox" id="wide"> Full-width pages</label>
   <label class="check"><input type="checkbox" id="follow"> Preview follows the cursor</label>
+  <label class="check"><input type="checkbox" id="swap"> Preview on the left</label>
   <label class="field"><span>draw.io editor</span> <input id="drawioUrl" type="url" spellcheck="false" autocomplete="off"></label>
   <p class="hint">Address of the draw.io used to edit diagrams. The default one needs the internet; a draw.io served on your network keeps the diagrams there.</p>
   <p class="hint">Drag the borders of the panels to resize them; double-click a border to reset it.</p>
@@ -29380,6 +29386,7 @@ const TEXTS = [
   ['Jump to line:', 'Aller à la ligne :', 'Gehe zu Zeile:', 'Ir a la línea:', 'Vai alla riga:', 'Ir para a linha:', 'Ga naar regel:'],
   ['(Use line:column or scroll% syntax)', '(Syntaxe ligne:colonne ou défilement%)', '(Syntax Zeile:Spalte oder Bildlauf%)', '(Sintaxis línea:columna o desplazamiento%)', '(Sintassi riga:colonna o scorrimento%)', '(Sintaxe linha:coluna ou deslocamento%)', '(Syntaxis regel:kolom of scroll%)'],
   ['Preview follows the cursor', 'L’aperçu suit le curseur', 'Vorschau folgt dem Cursor', 'La vista previa sigue al cursor', 'L’anteprima segue il cursore', 'A pré-visualização segue o cursor', 'Voorbeeld volgt de cursor'],
+  ['Preview on the left', 'Aperçu à gauche', 'Vorschau links', 'Vista previa a la izquierda', 'Anteprima a sinistra', 'Pré-visualização à esquerda', 'Voorbeeld links'],
   ['Editor (as in VS Code)', 'Éditeur (comme dans VS Code)', 'Editor (wie in VS Code)', 'Editor (como en VS Code)', 'Editor (come in VS Code)', 'Editor (como no VS Code)', 'Editor (zoals in VS Code)'],
   ['Add a cursor', 'Ajouter un curseur', 'Cursor hinzufügen', 'Añadir un cursor', 'Aggiungi un cursore', 'Adicionar um cursor', 'Cursor toevoegen'],
   ['Select a column', 'Sélectionner une colonne', 'Spalte auswählen', 'Seleccionar una columna', 'Seleziona una colonna', 'Selecionar uma coluna', 'Kolom selecteren'],
@@ -32490,11 +32497,13 @@ function applyLayout() {
   document.body.classList.toggle('wide', !!layout.wide);
   $('wide').checked = !!layout.wide;
   $('follow').checked = !layout.nofollow;
+  document.body.classList.toggle('swap', !!layout.swap);
+  $('swap').checked = !!layout.swap;
   $('menu').setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('drawer') : !layout.noside));
 }
 const SPLITS = {
   sideSplit: { key: 'side', min: 160, max: () => 600, size: () => $('side').offsetWidth, sign: 1 },
-  edSplit: { key: 'ed', min: 200, max: () => $('work').clientWidth - 200, size: () => $('editorPane').offsetWidth, sign: 1 },
+  edSplit: { key: 'ed', min: 200, max: () => $('work').clientWidth - 200, size: () => $('editorPane').offsetWidth, get sign() { return layout.swap ? -1 : 1; } },
 };
 function resizePanel(id, w) {
   const c = SPLITS[id];
@@ -32539,6 +32548,7 @@ $('menu').onclick = () => {
 narrow.addEventListener('change', applyLayout);
 $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); saveLayout(); };
 $('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
+$('swap').onchange = () => { layout.swap = $('swap').checked; applyLayout(); saveLayout(); };
 $('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); };
 applyLayout();
 

@@ -63,7 +63,7 @@ When the pointer is over an included section, its file name and an **Edit** butt
 
 The editor (CodeMirror) works like VS Code: line numbers, syntax colouring, several cursors, column selection, folding of sections, and the same shortcuts (on a Mac, Cmd instead of Ctrl). Each page keeps its own undo history while the wiki is open.
 
-While you edit, the preview follows the cursor: the block being edited is shown level with it. Scrolling the text scrolls the preview to the same place. Turn it off in the settings with **Preview follows the cursor**.
+While you edit, the preview follows the cursor: the block being edited is shown level with it. Scrolling the text scrolls the preview to the same place. Turn it off in the settings with **Preview follows the cursor**. **Preview on the left** swaps the editor and the preview.
 
 Editor shortcuts:
 

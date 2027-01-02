@@ -3051,11 +3051,13 @@ function applyLayout() {
   document.body.classList.toggle('wide', !!layout.wide);
   $('wide').checked = !!layout.wide;
   $('follow').checked = !layout.nofollow;
+  document.body.classList.toggle('swap', !!layout.swap);
+  $('swap').checked = !!layout.swap;
   $('menu').setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('drawer') : !layout.noside));
 }
 const SPLITS = {
   sideSplit: { key: 'side', min: 160, max: () => 600, size: () => $('side').offsetWidth, sign: 1 },
-  edSplit: { key: 'ed', min: 200, max: () => $('work').clientWidth - 200, size: () => $('editorPane').offsetWidth, sign: 1 },
+  edSplit: { key: 'ed', min: 200, max: () => $('work').clientWidth - 200, size: () => $('editorPane').offsetWidth, get sign() { return layout.swap ? -1 : 1; } },
 };
 function resizePanel(id, w) {
   const c = SPLITS[id];
@@ -3100,6 +3102,7 @@ $('menu').onclick = () => {
 narrow.addEventListener('change', applyLayout);
 $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); saveLayout(); };
 $('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
+$('swap').onchange = () => { layout.swap = $('swap').checked; applyLayout(); saveLayout(); };
 $('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); };
 applyLayout();
 
