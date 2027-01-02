@@ -675,7 +675,11 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 :is(#source, #mmdSource) .cm-quote { color: var(--soft); font-style: italic; }
 :is(#source, #mmdSource) .cm-tag, :is(#source, #mmdSource) .cm-attribute, :is(#source, #mmdSource) .cm-string { color: var(--move); }
 :is(#source, #mmdSource) .cm-variable-2, :is(#source, #mmdSource) .cm-variable-3, :is(#source, #mmdSource) .cm-keyword { color: inherit; }
-#viewPane { min-height: 0; overflow: auto; padding: 24px 32px 60px; }
+#viewPane { position: relative; min-height: 0; overflow: auto; padding: 24px 32px 60px; }
+/* Line of the editor's cursor, in the left margin of the preview. */
+#cursorMark { position: absolute; left: 6px; width: 4px; height: 1.4em; margin-top: -.2em; border-radius: 2px;
+  background: var(--accent); opacity: .7; pointer-events: none; }
+#cursorMark[hidden] { display: none; }
 #backlinks h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); margin: 0 0 8px; }
 /* Headings of the current page, under its entry in the page list. */
 #tree ul.heads { margin: 2px 0 4px; padding: 0 0 0 10px; border-left: 1px solid var(--line); margin-left: 14px; font-size: 13px; }
@@ -900,7 +904,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   #edit span { display: none; }
 }
 @media print {
-  .bar, #side, #pagebar, #backlinks, .inc-head, .mmd-edit, .fig-tools { display: none !important; }
+  .bar, #side, #pagebar, #backlinks, #cursorMark, .inc-head, .mmd-edit, .fig-tools { display: none !important; }
   body, html { overflow: visible; height: auto; display: block; }
   #layout, main, #work, #viewPane { display: block; overflow: visible; }
 }
@@ -1069,6 +1073,7 @@ document.documentElement.dataset.theme = savedTheme || (matchMedia('(prefers-col
         <div class="split" id="edSplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize" title="Resize"></div>
       </div>
       <div id="viewPane">
+        <div id="cursorMark" aria-hidden="true" hidden></div>
         <article id="page" class="md"></article>
         <aside id="backlinks" hidden><h2>Linked from</h2><ul></ul></aside>
       </div>
@@ -30226,6 +30231,7 @@ function render() {
   enrich(page);
   setTitle();
   finishPage();
+  placeCursorMark();
 }
 // Title of the browser tab: the page's title, or its file name with the .md extension if the setting asks for it.
 function setTitle() {
@@ -30666,6 +30672,7 @@ function setEditing(on, quiet = false) {
     if (!quiet) cm.focus();
   }
   markHeads();
+  placeCursorMark();
 }
 $('edit').onclick = () => setEditing(!editing);
 $('tabWrite').onclick = $('tabPreview').onclick = e => {
@@ -30675,6 +30682,7 @@ $('tabWrite').onclick = $('tabPreview').onclick = e => {
   $('tabPreview').setAttribute('aria-selected', String(preview));
   if (!preview) { cm.refresh(); cm.focus(); }
   markHeads();
+  placeCursorMark();
 };
 
 function changed(p) {
@@ -30814,12 +30822,19 @@ function followCursor() {
   followed = Date.now();
   lastSync = followCursor;
 }
+// A small mark in the left margin of the preview shows where the line of the cursor is.
+function placeCursorMark() {
+  const mark = $('cursorMark');
+  const y = editing && !document.body.classList.contains('preview') ? previewY(cm.getCursor('head').line) : null;
+  mark.hidden = y == null;
+  if (y != null) mark.style.top = y + 'px';
+}
 // On the next frame: when the cursor was out of view, the editor has scrolled to it by then.
 let followFrame = 0;
 cm.on('cursorActivity', () => {
   markHeads();
   cancelAnimationFrame(followFrame);
-  followFrame = requestAnimationFrame(followCursor);
+  followFrame = requestAnimationFrame(() => { followCursor(); placeCursorMark(); });
 });
 // Scrolling the editor scrolls the preview to the same place (unless the scroll comes from moving the cursor).
 function syncScroll() {
@@ -30837,7 +30852,7 @@ cm.on('scroll', () => { if (Date.now() - followed >= 200) syncScroll(); });
 let resyncFrame = 0;
 new ResizeObserver(() => {
   cancelAnimationFrame(resyncFrame);
-  resyncFrame = requestAnimationFrame(() => lastSync?.());
+  resyncFrame = requestAnimationFrame(() => { lastSync?.(); placeCursorMark(); });
 }).observe($('page'));
 
 /* ---------- Editor: editable preview ---------- */

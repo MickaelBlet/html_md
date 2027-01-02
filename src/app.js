@@ -726,6 +726,7 @@ function render() {
   enrich(page);
   setTitle();
   finishPage();
+  placeCursorMark();
 }
 // Title of the browser tab: the page's title, or its file name with the .md extension if the setting asks for it.
 function setTitle() {
@@ -1166,6 +1167,7 @@ function setEditing(on, quiet = false) {
     if (!quiet) cm.focus();
   }
   markHeads();
+  placeCursorMark();
 }
 $('edit').onclick = () => setEditing(!editing);
 $('tabWrite').onclick = $('tabPreview').onclick = e => {
@@ -1175,6 +1177,7 @@ $('tabWrite').onclick = $('tabPreview').onclick = e => {
   $('tabPreview').setAttribute('aria-selected', String(preview));
   if (!preview) { cm.refresh(); cm.focus(); }
   markHeads();
+  placeCursorMark();
 };
 
 function changed(p) {
@@ -1314,12 +1317,19 @@ function followCursor() {
   followed = Date.now();
   lastSync = followCursor;
 }
+// A small mark in the left margin of the preview shows where the line of the cursor is.
+function placeCursorMark() {
+  const mark = $('cursorMark');
+  const y = editing && !document.body.classList.contains('preview') ? previewY(cm.getCursor('head').line) : null;
+  mark.hidden = y == null;
+  if (y != null) mark.style.top = y + 'px';
+}
 // On the next frame: when the cursor was out of view, the editor has scrolled to it by then.
 let followFrame = 0;
 cm.on('cursorActivity', () => {
   markHeads();
   cancelAnimationFrame(followFrame);
-  followFrame = requestAnimationFrame(followCursor);
+  followFrame = requestAnimationFrame(() => { followCursor(); placeCursorMark(); });
 });
 // Scrolling the editor scrolls the preview to the same place (unless the scroll comes from moving the cursor).
 function syncScroll() {
@@ -1337,7 +1347,7 @@ cm.on('scroll', () => { if (Date.now() - followed >= 200) syncScroll(); });
 let resyncFrame = 0;
 new ResizeObserver(() => {
   cancelAnimationFrame(resyncFrame);
-  resyncFrame = requestAnimationFrame(() => lastSync?.());
+  resyncFrame = requestAnimationFrame(() => { lastSync?.(); placeCursorMark(); });
 }).observe($('page'));
 
 /* ---------- Editor: editable preview ---------- */

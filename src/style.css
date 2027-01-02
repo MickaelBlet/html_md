@@ -176,7 +176,11 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 :is(#source, #mmdSource) .cm-quote { color: var(--soft); font-style: italic; }
 :is(#source, #mmdSource) .cm-tag, :is(#source, #mmdSource) .cm-attribute, :is(#source, #mmdSource) .cm-string { color: var(--move); }
 :is(#source, #mmdSource) .cm-variable-2, :is(#source, #mmdSource) .cm-variable-3, :is(#source, #mmdSource) .cm-keyword { color: inherit; }
-#viewPane { min-height: 0; overflow: auto; padding: 24px 32px 60px; }
+#viewPane { position: relative; min-height: 0; overflow: auto; padding: 24px 32px 60px; }
+/* Line of the editor's cursor, in the left margin of the preview. */
+#cursorMark { position: absolute; left: 6px; width: 4px; height: 1.4em; margin-top: -.2em; border-radius: 2px;
+  background: var(--accent); opacity: .7; pointer-events: none; }
+#cursorMark[hidden] { display: none; }
 #backlinks h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); margin: 0 0 8px; }
 /* Headings of the current page, under its entry in the page list. */
 #tree ul.heads { margin: 2px 0 4px; padding: 0 0 0 10px; border-left: 1px solid var(--line); margin-left: 14px; font-size: 13px; }
@@ -401,7 +405,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   #edit span { display: none; }
 }
 @media print {
-  .bar, #side, #pagebar, #backlinks, .inc-head, .mmd-edit, .fig-tools { display: none !important; }
+  .bar, #side, #pagebar, #backlinks, #cursorMark, .inc-head, .mmd-edit, .fig-tools { display: none !important; }
   body, html { overflow: visible; height: auto; display: block; }
   #layout, main, #work, #viewPane { display: block; overflow: visible; }
 }
