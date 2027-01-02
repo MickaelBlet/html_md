@@ -906,7 +906,9 @@ function renderTree() {
   const ul = list(root, '');
   ul.id = 'tree';
   ul.setAttribute('aria-label', t('Pages'));
-  $('tree').replaceWith(ul);
+  const old = $('tree'), top = old.scrollTop; // #tree is the scroll container: keep its position
+  old.replaceWith(ul);
+  ul.scrollTop = top;
   renderSideHeads();
 }
 function closeDrawer() {
