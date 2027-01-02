@@ -8,11 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Completion of link targets in the editor: typing `[[`, `![[`, `](` or `![](` (or Ctrl+Space) lists the pages, images and files of the wiki.
+- Setting **Preview on the left**: swaps the editor and the preview.
 - The editor underlines in red the links and images that point to no page or file.
 - The page list shows the other files of the wiki (images, diagrams, attached files), to open, rename, move or delete them; an open image is shown, with the pages that link to it. Renaming or deleting a file first lists the pages whose links will be updated, or will point to another file or break.
 - Rename or move a whole folder from the page list; the links to its files, and those of its pages, are updated.
 - Online version on GitHub Pages: <https://mickaelblet.github.io/html_md_wiki/>.
-- Browse a folder of Markdown files as a wiki: page tree, breadcrumbs, table of contents, backlinks, full-text search.
+- Browse a folder of Markdown files as a wiki: page tree with the headings of the current page, breadcrumbs, backlinks, full-text search.
 - Wiki links `[[Page]]`, `[[path/page.md|Label]]`, `[[Page#Heading]]`; links to missing pages create them.
 - Includes: `![[page.md]]`, `![[page.md#Heading]]`, `![[page.md|Title]]`, with heading levels shifted and loops detected.
 - Editor (CodeMirror 5) with live preview (tabs on phones), list continuation, Tab indentation, Ctrl+B / Ctrl+I (pressed again on the same selection, they remove the bold / italic; `***x***` counts as both).
@@ -37,6 +38,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Rename or move images and diagrams (button over them, or *Rename / move* on the file), with every link of the pages updated.
 - Edit button on diagrams in page view, also for diagrams of included pages.
 - Headings of the current page listed under it in the page list.
-- Resizable page list, editor and table of contents; page list and table of contents can be hidden; full-width pages; layout remembered.
+- Resizable page list and editor; the page list can be hidden; full-width pages; layout remembered.
 - Light and dark themes; English, French, German, Spanish, Italian, Portuguese and Dutch.
 - Screenshots in the user guide and the README.
