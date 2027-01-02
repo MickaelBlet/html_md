@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Links to files that are not pages (`[script](files/script.py)`, `[licence](LICENSE)`) open them in the wiki instead of downloading them: text files are shown as text, coloured by their extension; any other file, image or diagram can be shown as text with **Open as text**.
 - Open a wiki from the page address when the page is served over HTTP: `index.html?wiki=my-wiki.zip`, or `?wiki=my-wiki/` for a folder listed by the server (`python3 -m http.server`, nginx `autoindex`, Apache).
 - Launchers `scripts/open.sh` and `scripts/open.bat`: `open.bat <folder|file.zip>` serves the wiki and `index.html` on `localhost` and opens it in the browser.
 - In Chromium browsers, the last folder or `.zip` opens by itself at launch when the browser kept its permission (**Allow on every visit**).
