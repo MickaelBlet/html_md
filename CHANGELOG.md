@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The page list shows the other files of the wiki (images, diagrams, attached files), to open, rename, move or delete them; an open image is shown, with the pages that link to it. Renaming or deleting a file first lists the pages whose links will be updated, or will point to another file or break.
+- Rename or move a whole folder from the page list; the links to its files, and those of its pages, are updated.
 - Online version on GitHub Pages: <https://mickaelblet.github.io/html_md_wiki/>.
 - Browse a folder of Markdown files as a wiki: page tree, breadcrumbs, table of contents, backlinks, full-text search.
 - Wiki links `[[Page]]`, `[[path/page.md|Label]]`, `[[Page#Heading]]`; links to missing pages create them.
