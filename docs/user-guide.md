@@ -28,7 +28,7 @@ The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherw
 
 ![Search results](images/search.png)
 
-The page list also shows the other files of the wiki (images, diagrams, attached files, in `images/` and `files/` for instance), after the pages of each folder. Open one to see it, with the pages that link to it, then rename, move, download or delete it from the page bar. To rename or move a whole folder, use the button shown when the pointer is over its name: the links of the pages are updated so that each one keeps its target, and a message lists the pages changed first.
+The page list also shows the other files of the wiki (images, diagrams, attached files, in `images/` and `files/` for instance), after the pages of each folder. Open one to see it, with the pages that link to it, then rename, move, download or delete it from the page bar. To rename a page in place, use the button shown when the pointer is over its name, or F2 on its entry: type the new name and press Enter (Escape cancels; a `/` moves it, relative to its folder). To rename or move a whole folder, use the same button on its name: the links of the pages are updated so that each one keeps its target, and a message lists the pages changed first.
 
 On a phone, the page list opens as a drawer from the ☰ button.
 

@@ -104,15 +104,18 @@ body:not(.open) #side { display: none; }
   border: 0; border-radius: 6px; background: none; color: inherit; text-decoration: none; text-align: left;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tree .dir { justify-content: flex-start; font-weight: 600; color: var(--soft); }
-#tree .dir .i { width: 14px; height: 14px; transition: transform .15s; }
-#tree .dir[aria-expanded=true] .i { transform: rotate(90deg); }
+#tree a .i, #tree .dir .i { flex: none; width: 15px; height: 15px; color: var(--soft); }
+#tree .dir .chev { width: 12px; height: 12px; transition: transform .15s; }
+#tree .dir[aria-expanded=true] .chev { transform: rotate(90deg); }
+#tree a[aria-current=page] .i { color: var(--accent); }
 #tree a:hover, #tree .dir:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 #tree a[aria-current=page] { background: color-mix(in srgb, var(--accent) 20%, transparent); font-weight: 600; }
 #tree a.file { color: var(--soft); }
-#tree .dir-row { position: relative; display: flex; align-items: center; }
-#tree .dir-act { position: absolute; right: 2px; width: 26px; height: 26px; min-height: 0; padding: 0; opacity: 0; }
-#tree .dir-row:hover .dir-act, #tree .dir-act:focus-visible { opacity: 1; }
-#tree a.file .i { flex: none; width: 14px; height: 14px; }
+#tree .tree-row { position: relative; display: flex; align-items: center; }
+#tree .tree-act { position: absolute; right: 2px; width: 26px; height: 26px; min-height: 0; padding: 0; opacity: 0; }
+#tree .tree-row:hover .tree-act, #tree .tree-act:focus-visible { opacity: 1; }
+#tree .tree-row:hover a.dirty::after { visibility: hidden; }
+#tree .tree-edit { width: 100%; min-height: 30px; padding: 3px 8px 3px 27px; font: inherit; }
 #tree a.dirty::after { content: '●'; margin-left: auto; color: var(--accent); font-size: 11px; }
 #mode { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); }
 

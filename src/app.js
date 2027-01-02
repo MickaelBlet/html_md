@@ -668,7 +668,7 @@ function renderHeads() {
 function renderSideHeads() {
   document.querySelector('#tree ul.heads')?.remove();
   const a = document.querySelector('#tree a[aria-current=page]');
-  if (a && sideHeads.length) a.after(el('ul', { className: 'heads', ariaLabel: t('On this page') },
+  if (a && sideHeads.length) a.closest('li').append(el('ul', { className: 'heads', ariaLabel: t('On this page') },
     ...sideHeads.map(h => el('li', { className: 'l' + h.level }, el('a', { href: route(current, h.id), dataset: { id: h.id } }, h.text)))));
   markHeads();
 }
@@ -726,6 +726,13 @@ function renderBacklinks() {
 /* ---------- Sidebar ---------- */
 
 const openDirs = new Set();
+const ICON = (id, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+// The rename button shown on the hover of a folder or page of the list.
+function treeAct(label, dataset) {
+  const b = el('button', { type: 'button', className: 'icon tree-act', title: label, 'aria-label': label, dataset });
+  b.innerHTML = ICON('i-rename');
+  return b;
+}
 function renderTree() {
   const q = $('filter').value.trim().toLowerCase();
   const root = { dirs: new Map(), pages: [] };
@@ -743,25 +750,20 @@ function renderTree() {
     const ul = el('ul', { role: prefix ? 'group' : 'tree' });
     for (const [name, sub] of [...node.dirs].sort((a, b) => collator.compare(a[0], b[0]))) {
       const path = prefix ? prefix + '/' + name : name, open = !!q || openDirs.has(path);
-      const btn = el('button', { type: 'button', className: 'dir', ariaExpanded: String(open), dataset: { dir: path } },
-        el('svg', {}), name);
-      btn.firstChild.outerHTML = '<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>';
-      const act = el('button', { type: 'button', className: 'icon dir-act', title: t('Rename or move the folder'),
-        'aria-label': t('Rename or move the folder'), dataset: { moveDir: path } });
-      act.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-rename"/></svg>';
-      const li = el('li', { role: 'treeitem' }, el('div', { className: 'dir-row' }, btn, act));
+      const btn = el('button', { type: 'button', className: 'dir', ariaExpanded: String(open), dataset: { dir: path } }, name);
+      btn.insertAdjacentHTML('afterbegin', `${ICON('i-chev', 'chev')}${ICON('i-folder')}`);
+      const li = el('li', { role: 'treeitem' }, el('div', { className: 'tree-row' }, btn,
+        treeAct(t('Rename or move the folder'), { moveDir: path })));
       if (open) li.append(list(sub, path));
       ul.append(li);
     }
     for (const p of node.pages.sort((a, b) => first(a) - first(b) || collator.compare(a, b))) {
       const md = MD.test(p), a = el('a', { href: route(p), dataset: { path: p }, title: p }, md ? pageName(p) : baseName(p));
-      if (!md) {
-        a.classList.add('file');
-        a.insertAdjacentHTML('afterbegin', `<svg class="i" aria-hidden="true"><use href="#${IMG.test(p) || DIO.test(p) ? 'i-image' : 'i-file'}"/></svg>`);
-      }
+      a.insertAdjacentHTML('afterbegin', ICON(md ? 'i-page' : IMG.test(p) || DIO.test(p) ? 'i-image' : 'i-file'));
+      if (!md) a.classList.add('file');
       if (p === current) a.setAttribute('aria-current', 'page');
       if (isDirty(files.get(p))) a.classList.add('dirty');
-      ul.append(el('li', { role: 'treeitem' }, a));
+      ul.append(el('li', { role: 'treeitem' }, md ? el('div', { className: 'tree-row' }, a, treeAct(t('Rename or move'), { renamePage: p })) : a));
     }
     return ul;
   };
@@ -779,6 +781,8 @@ $('side').addEventListener('click', e => {
   if (e.target.closest('#tree a')) closeDrawer();
   const m = e.target.closest('button[data-move-dir]');
   if (m) { askMoveDir(m.dataset.moveDir); return; }
+  const r = e.target.closest('button[data-rename-page]');
+  if (r) { editTreeName(r.dataset.renamePage); return; }
   const b = e.target.closest('button.dir');
   if (!b) return;
   const d = b.dataset.dir;
@@ -787,6 +791,36 @@ $('side').addEventListener('click', e => {
   document.querySelector(`#tree button[data-dir="${CSS.escape(d)}"]`)?.focus();
 });
 $('filter').addEventListener('input', renderTree);
+$('side').addEventListener('keydown', e => {
+  const a = e.key === 'F2' && e.target.closest?.('#tree a[data-path]');
+  if (a && MD.test(a.dataset.path)) { e.preventDefault(); editTreeName(a.dataset.path); }
+});
+// Renaming a page in the list: its name is typed in place of its entry (a / moves it, relative to its folder).
+function editTreeName(p) {
+  const a = document.querySelector(`#tree a[data-path="${CSS.escape(p)}"]`);
+  if (!a || !wiki) return;
+  const input = el('input', { type: 'text', className: 'tree-edit', value: pageName(p), spellcheck: false,
+    'aria-label': t('New name or location of the page:') });
+  let done = false;
+  const end = ok => {
+    if (done) return;
+    done = true;
+    const v = input.value.trim().replace(/\\/g, '/');
+    let np = v && joinPath(dirOf(p), v);
+    if (np && !MD.test(np)) np += '.md';
+    if (!ok || !np || np === p) { renderTree(); focusTree(p); return; }
+    renamePage(p, np).then(() => focusTree(files.has(np) ? np : p), fail);
+  };
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); end(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); }
+  });
+  input.addEventListener('blur', () => end(true));
+  a.closest('.tree-row').replaceChildren(input);
+  input.focus();
+  input.select();
+}
+const focusTree = p => document.querySelector(`#tree a[data-path="${CSS.escape(p)}"]`)?.focus();
 
 /* ---------- Search ---------- */
 
@@ -2772,25 +2806,32 @@ $('rename').onclick = async () => {
   if (!e) return;
   if (e.text == null) { askRenameFile(current); return; }
   const p = askPath(t('New name or location of the page:'), current);
-  if (!p || p === current) return;
-  if (files.has(p)) { status(t('A page with this name already exists.'), true); return; }
-  try {
-    const ne = { ...e, path: p, handle: null, url: null };
-    if (wiki.kind === 'fs') {
-      if (!await writable()) return;
-      await writeEntry(ne, true);
-      await removeFile(current);
-    }
-    files.delete(current);
-    files.set(p, ne);
-    touch();
-    const links = pages().filter(x => linksOf(x).has(current)).length;
-    status(links ? t('Renamed. Pages still linking to the old name: {n}', { n: links }) : t('Renamed.'));
-    linkCache.clear();
-    if (docs.has(current)) { docs.get(current).path = p; docs.set(p, docs.get(current)); docs.delete(current); }
-    go(p);
-  } catch (err) { fail(err); }
+  if (p && p !== current) renamePage(current, p).catch(fail);
 };
+async function renamePage(old, p) {
+  const e = files.get(old);
+  if (!e) return;
+  if (files.has(p)) { status(t('A page with this name already exists.'), true); renderTree(); return; }
+  const ne = { ...e, path: p, handle: null, url: null };
+  if (wiki.kind === 'fs') {
+    if (!await writable()) { renderTree(); return; }
+    await writeEntry(ne, true);
+    await removeFile(old);
+  }
+  files.delete(old);
+  files.set(p, ne);
+  touch();
+  const links = pages().filter(x => linksOf(x).has(old)).length;
+  status(links ? t('Renamed. Pages still linking to the old name: {n}', { n: links }) : t('Renamed.'));
+  linkCache.clear();
+  if (docs.has(old)) { docs.get(old).path = p; docs.set(p, docs.get(old)); docs.delete(old); }
+  if (old === current) { go(p); return; }
+  renderTree();
+  if (!current) return;
+  const pane = $('viewPane'), top = pane.scrollTop;
+  render();
+  pane.scrollTop = top;
+}
 
 /* ---------- Renaming files (images, diagrams...) ---------- */
 
