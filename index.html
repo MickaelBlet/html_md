@@ -761,6 +761,7 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md dd { margin: 0 0 .5em 2em; }
 .md hr { border: 0; border-top: 2px solid var(--line); margin: 1.5em 0; }
 .md li > input[type=checkbox] { margin: 0 .4em 0 -1.2em; }
+.md input[data-task] { cursor: pointer; }
 .md li:has(> input[type=checkbox]) { list-style: none; }
 .md .footnotes { font-size: .9em; color: var(--soft); border-top: 1px solid var(--line); margin-top: 2em; }
 .md .katex-display { overflow-x: auto; overflow-y: hidden; }
@@ -29827,6 +29828,20 @@ md.use({
 // (table cells that can be edited get data-cell); the inline
 // tokens are wrapped: text in <span class="md-t">, links, images, maths... in <span class="md-atom">, with their source in data-md (URI-encoded).
 let markLines = false;
+// Under tok (lists, quotes), gives each task list checkbox its source line, so that it can be ticked in the preview
+// (see toggleTask), and each text of a list item its source lines [li, liEnd), so that it can be typed in the preview.
+function itemLines(tok, line, item = false) {
+  if (tok.type === 'checkbox') { tok.line = line; return; }
+  if (item && (tok.type === 'text' || tok.type === 'paragraph') && tok.tokens?.length) {
+    const box = tok.tokens[0].type === 'checkbox' ? tok.tokens.shift() : null; // loose task item: the checkbox is in the paragraph
+    if (box) box.line = line;
+    if (tok.tokens.length && wrapInline(tok.tokens)) { tok.li = line; tok.liEnd = line + tok.raw.replace(/\n+$/, '').split('\n').length; }
+    if (box) tok.tokens.unshift(box);
+    return;
+  }
+  if (!['list', 'list_item', 'blockquote'].includes(tok.type)) return; // not the items of other lists (definition lists...)
+  for (const c of tok.items || tok.tokens || []) { itemLines(c, line, tok.type === 'list_item'); line += (c.raw ?? '').split('\n').length - 1; }
+}
 const INLINE_ATOMS = new Set(['link', 'image', 'wiki', 'color', 'math', 'codespan', 'br', 'footnoteRef', 'emoji', 'headingId']);
 const htmlTok = text => ({ type: 'html', raw: '', text, block: false, inLink: false, inRawBlock: false });
 function wrapInline(tokens) {
@@ -29840,6 +29855,10 @@ function wrapInline(tokens) {
   tokens.splice(0, tokens.length, ...out);
   return true;
 }
+function itemText(r, tok) {
+  const box = tok.tokens[0].type === 'checkbox' ? r.checkbox(tok.tokens[0]) : '';
+  return `${box}<span class="li-t" data-edit="l" data-line="${tok.li}" data-end="${tok.liEnd}">${r.parser.parseInline(box ? tok.tokens.slice(1) : tok.tokens)}</span>`;
+}
 // Bold, italic and strikethrough keep their opening delimiter (** or __, * or _, ~~ or ~) for editing in the preview.
 md.use({
   renderer: {
@@ -29851,6 +29870,10 @@ md.use({
       return `<${tag}${tok.align ? ` align="${tok.align}"` : ''}${tok.edit ? ' data-cell=""' : ''}>${this.parser.parseInline(tok.tokens)}</${tag}>\n`;
     },
     del(tok) { return markLines ? `<del data-d="${esc(/^~+/.exec(tok.raw)[0])}">${this.parser.parseInline(tok.tokens)}</del>` : false; },
+    // The text of a list item edited in the preview (see itemLines), after its checkbox if any.
+    text(tok) { return markLines && tok.li != null ? itemText(this, tok) : false; },
+    paragraph(tok) { return markLines && tok.li != null ? `<p>${itemText(this, tok)}</p>\n` : false; },
+    checkbox(tok) { return markLines && tok.line != null ? `<input${tok.checked ? ' checked=""' : ''} type="checkbox" data-task="${tok.line}"> ` : false; },
   },
   hooks: {
     processAllTokens(tokens) {
@@ -29866,7 +29889,7 @@ md.use({
           out.push({ type: 'html', block: true, pre: false, raw: '', text: `<i class="ln" data-line="${line}" data-end="${end}"${edit}></i>` });
         }
         out.push(tok);
-        if (tok.type !== 'footnotes') line += tok.raw.split('\n').length - 1;
+        if (tok.type !== 'footnotes') { itemLines(tok, line); line += tok.raw.split('\n').length - 1; }
       }
       tokens.splice(0, tokens.length, ...out); // in place: the array also carries the link definitions
       return tokens;
@@ -30742,6 +30765,7 @@ function previewY(line) {
 }
 let followed = 0; // when followCursor last scrolled the preview
 let lastSync = null; // followCursor or syncScroll: done again when the preview changes size
+let holdFollow = 0; // until when followCursor leaves the preview where it is (after a checkbox is ticked in it)
 // Scrolls the preview to y. Over the last half screen of the editor, y is drawn toward the end of the preview,
 // so that both ends are shown together (the preview and the editor seldom have the same space below their last block).
 function scrollPreview(y) {
@@ -30751,7 +30775,7 @@ function scrollPreview(y) {
 }
 // Scrolls the preview so that the line of the cursor is level with the cursor (on each move of the cursor and each input).
 function followCursor() {
-  if (!editing || pvEdit || layout.nofollow || document.body.classList.contains('preview')) return;
+  if (!editing || pvEdit || layout.nofollow || Date.now() < holdFollow || document.body.classList.contains('preview')) return;
   const head = cm.getCursor('head');
   const y = previewY(head.line);
   if (y == null) return;
@@ -30802,19 +30826,21 @@ function editableBlock(mark) {
     : kind === 't' ? b.tagName === 'TABLE' : isHeading(b)) ? b : null;
 }
 function editablePreview() {
+  const blocks = [];
   for (const mark of $('page').querySelectorAll('.ln[data-edit]')) {
     const block = editableBlock(mark);
-    if (!block) continue;
-    for (const b of mark.dataset.edit === 't' ? block.querySelectorAll('th[data-cell], td[data-cell]') : [block]) {
-      if (!editing) { b.classList.remove('pv-edit'); for (const e of [b, ...b.querySelectorAll('.md-atom')]) e.removeAttribute('contenteditable'); continue; }
-      b.classList.add('pv-edit');
-      b.contentEditable = PLAIN_ONLY ? 'plaintext-only' : 'true';
-      b.spellcheck = mark.dataset.edit !== 'c';
-      for (const a of b.querySelectorAll('.md-atom')) a.contentEditable = 'false';
-      for (const t of b.querySelectorAll('.md-t')) {
-        if (!pvSrc.has(t)) { pvSrc.set(t, t.textContent); t.textContent = t.textContent.replace(/\n/g, ' '); }
-        pvText.set(t, t.textContent);
-      }
+    if (block) blocks.push(...mark.dataset.edit === 't' ? block.querySelectorAll('th[data-cell], td[data-cell]') : [block]);
+  }
+  blocks.push(...$('page').querySelectorAll('.li-t')); // texts of list items: their own mark
+  for (const b of blocks) {
+    if (!editing) { b.classList.remove('pv-edit'); for (const e of [b, ...b.querySelectorAll('.md-atom')]) e.removeAttribute('contenteditable'); continue; }
+    b.classList.add('pv-edit');
+    b.contentEditable = PLAIN_ONLY ? 'plaintext-only' : 'true';
+    b.spellcheck = b.tagName !== 'PRE';
+    for (const a of b.querySelectorAll('.md-atom')) a.contentEditable = 'false';
+    for (const t of b.querySelectorAll('.md-t')) {
+      if (!pvSrc.has(t)) { pvSrc.set(t, t.textContent); t.textContent = t.textContent.replace(/\n/g, ' '); }
+      pvText.set(t, t.textContent);
     }
   }
 }
@@ -30872,6 +30898,8 @@ function cellLine(line, col, md) {
 }
 // Block markers at the start of a line would change the kind of block: they are escaped.
 const escapeStart = s => s.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2').replace(/^(#{1,6}(?=\s|$)|>|[-+](?=\s|$)|=+\s*$)/, '\\$1');
+// What goes before the text of a list item on its first line: quote and list markers, checkbox (or only the indentation on a following paragraph).
+const LI_RE = /^(?:[ \t]*>)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\](?=[ \t]))?(?:[ \t]+|$))?/;
 // The source lines of a block: what goes before and after its inline content.
 function blockFrame(mark, start, end) {
   const first = cm.getLine(start);
@@ -30883,6 +30911,7 @@ function blockFrame(mark, start, end) {
     return { code: 'fenced', indent: open[1], fence: open[2], pre: first, post: closed ? last : null };
   }
   if (mark.dataset.edit === 'p') return { pre: /^ */.exec(first)[0], post: '' };
+  if (mark.dataset.edit === 'l') return { pre: LI_RE.exec(first)[0], post: '' };
   const atx = /^ {0,3}#{1,6}(?=[ \t]|$)[ \t]*/.exec(first);
   if (!atx) return { pre: /^ */.exec(first)[0], post: '\n' + cm.getLine(end - 1) }; // setext: underline kept
   const rest = first.slice(atx[0].length), close = /(^|[ \t]+)#+[ \t]*$|[ \t]*$/.exec(rest);
@@ -30911,7 +30940,8 @@ function commitPreview() {
   const old = cm.getRange(from, to), ol = old.split('\n');
   const nl = (s.code ? codeMd(s) : s.cell != null ? cellLine(old, s.cell, inlineMd(s.el, true)) : s.pre + escapeStart(inlineMd(s.el)) + s.post).split('\n');
   // marked drops the indentation of the following lines: it is put back while the lines stay the same
-  if (!s.code && s.cell == null && nl.length === ol.length) for (let i = 1; i < nl.length; i++) nl[i] = /^[ \t]*/.exec(ol[i])[0] + nl[i].replace(/^[ \t]+/, '');
+  // (with the quote markers, in a list item)
+  if (!s.code && s.cell == null && nl.length === ol.length) for (let i = 1; i < nl.length; i++) nl[i] = /^(?:[ \t]*>)*[ \t]*/.exec(ol[i])[0] + nl[i].replace(/^[ \t]+/, '');
   const text = nl.join('\n');
   if (old === text) return;
   let a = 0, b = 0;
@@ -30926,7 +30956,7 @@ function commitPreview() {
   const end = s.start + text.split('\n').length, d = end - s.end;
   s.end = end;
   if (s.cell == null) s.mark.dataset.end = end;
-  if (d) for (const m of $('page').querySelectorAll('.ln')) {
+  if (d) for (const m of $('page').querySelectorAll('.ln, .li-t')) {
     if (!(s.mark.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
     m.dataset.line = +m.dataset.line + d;
     m.dataset.end = +m.dataset.end + d;
@@ -30937,7 +30967,7 @@ const pvBlock = n => n?.closest?.('#page .pv-edit[contenteditable]:not([contente
 $('page').addEventListener('focusin', e => {
   const el = pvBlock(e.target);
   if (!el || !editing || el === pvEdit?.el) return;
-  const cell = el.matches('th, td'), mark = (cell ? el.closest('table') : el).previousElementSibling;
+  const cell = el.matches('th, td'), mark = el.classList.contains('li-t') ? el : (cell ? el.closest('table') : el).previousElementSibling;
   let start = +mark.dataset.line, end = +mark.dataset.end;
   if (cell) { // the header row, the delimiter row, then the body rows
     const tr = el.parentElement;
@@ -30946,6 +30976,7 @@ $('page').addEventListener('focusin', e => {
     end = start + 1;
   }
   if (end > cm.lineCount()) return;
+  if (mark.dataset.edit === 'l' && !cm.getLine(start).slice(LI_RE.exec(cm.getLine(start))[0].length).trim()) return; // text not on the marker line
   pvEdit = { el, mark, doc: cm.getDoc(), start, end, ...(cell ? { cell: el.cellIndex } : blockFrame(mark, start, end)) };
   cm.setCursor({ line: start, ch: 0 });
 });
@@ -30982,6 +31013,25 @@ $('page').addEventListener('paste', e => {
   document.execCommand('insertText', false, pvEdit?.code ? text : text.replace(/\s*\n+\s*/g, ' '));
 });
 $('page').addEventListener('drop', e => { if (pvBlock(e.target)) e.preventDefault(); });
+
+// Ticking a task list checkbox of the top page (see taskLines) writes [x] or [ ] into its source line.
+const TASK_RE = /^((?:[ \t]*>)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)[ xX]\]/;
+function toggleTask(box) {
+  const e = files.get(current), line = +box.dataset.task, lines = e?.text.split('\n');
+  const m = lines && TASK_RE.exec(lines[line] ?? '');
+  if (!m) { box.checked = !box.checked; return; }
+  const ch = m[1].length, mark = box.checked ? 'x' : ' ', d = docs.get(current);
+  holdFollow = Date.now() + 1000; // the preview, rendered again, stays where it is
+  lastSync = null;
+  if (d && d.getValue() === e.text) d.replaceRange(mark, { line, ch }, { line, ch: ch + 1 }, '*task'); // undoable in the editor
+  lines[line] = lines[line].slice(0, ch) + mark + lines[line].slice(ch + 1);
+  const text = lines.join('\n');
+  if (e.text === text) return; // already written by the editor (see cm.on('changes'))
+  e.text = text;
+  if (d && d.getValue() !== text) d.setValue(text);
+  changed(current);
+}
+$('page').addEventListener('change', e => { if (e.target.matches?.('input[data-task]')) toggleTask(e.target); });
 
 // Replaces [start, end) with text as one undo step, then selects [selStart, selEnd).
 function replaceRange(start, end, text, selStart, selEnd) {

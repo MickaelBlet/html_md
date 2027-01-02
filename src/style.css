@@ -262,6 +262,7 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md dd { margin: 0 0 .5em 2em; }
 .md hr { border: 0; border-top: 2px solid var(--line); margin: 1.5em 0; }
 .md li > input[type=checkbox] { margin: 0 .4em 0 -1.2em; }
+.md input[data-task] { cursor: pointer; }
 .md li:has(> input[type=checkbox]) { list-style: none; }
 .md .footnotes { font-size: .9em; color: var(--soft); border-top: 1px solid var(--line); margin-top: 2em; }
 .md .katex-display { overflow-x: auto; overflow-y: hidden; }
