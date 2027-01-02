@@ -30845,15 +30845,16 @@ function placeCursorMark() {
   const old = $('page').querySelector('.cur-cell');
   if (old !== cell) { old?.classList.remove('cur-cell'); cell?.classList.add('cur-cell'); }
   if (y == null) return;
-  if (cell) { // the mark takes the height of the row
-    const r = cell.parentElement.getBoundingClientRect(), pane = $('viewPane');
+  const inc = at.block?.matches('section.include') ? at.block : null;
+  if (cell || inc) { // the mark takes the height of the row, or of the whole included page
+    const r = (cell?.parentElement ?? inc).getBoundingClientRect(), pane = $('viewPane');
     mark.style.top = r.top - pane.getBoundingClientRect().top + pane.scrollTop + 'px';
     mark.style.height = r.height + 'px';
     return;
   }
   // Down to the first line of text of the block (lists, quotes, tables, code blocks...), past their padding.
   let b = at.block, pad = 0;
-  while (b?.firstElementChild && !b.firstChild.nodeValue?.trim() && !getComputedStyle(b.firstElementChild).display.startsWith('inline')
+  while (b?.firstElementChild && !b.matches('.drawio, .mermaid') && !b.firstChild.nodeValue?.trim() && !getComputedStyle(b.firstElementChild).display.startsWith('inline')
     && /^(UL|OL|DL|LI|BLOCKQUOTE|TABLE|THEAD|TBODY|TR|DETAILS|DIV|CENTER|FIGURE)$/.test(b.tagName)) {
     pad += parseFloat(getComputedStyle(b).paddingTop) || 0;
     b = b.firstElementChild;
@@ -30863,7 +30864,9 @@ function placeCursorMark() {
   // An image, a diagram or display maths on the first line makes it taller: the mark takes its height.
   if (b && at.first) {
     const top = b.getBoundingClientRect().top + (parseFloat(getComputedStyle(b).paddingTop) || 0);
-    for (const m of b.querySelectorAll('img, svg:not(.i):not(svg svg), canvas, video, iframe, object, .katex-display')) {
+    const media = b.matches('.drawio, .mermaid') ? [b.querySelector(':scope > .dio-box') ?? b]
+      : b.querySelectorAll(':is(img, svg:not(.i):not(svg svg), canvas, video, iframe, object, .katex-display):not(:is(.drawio, .mermaid) *), .drawio > .dio-box, .mermaid');
+    for (const m of media) {
       const r = m.getBoundingClientRect();
       if (r.top - top >= h) break; // on a later line
       h = Math.max(h, r.bottom - top);
