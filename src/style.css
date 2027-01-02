@@ -158,11 +158,15 @@ body.dropping main { background: color-mix(in srgb, var(--accent) 12%, transpare
 :is(#source, #mmdSource) .CodeMirror-dialog input { width: 18em; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 :is(#source, #mmdSource) .CodeMirror-dialog button { min-height: 0; padding: 2px 10px; }
 :is(#source, #mmdSource) .CodeMirror-search-hint { color: var(--soft); }
+.CodeMirror-hints { z-index: 50; max-height: 16em; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); box-shadow: 0 4px 14px rgb(0 0 0 / .18); font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.CodeMirror-hint { padding: 2px 8px; border-radius: 4px; color: var(--ink); }
+li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 :is(#source, #mmdSource) .cm-header { color: var(--accent); font-weight: 700; }
 :is(#source, #mmdSource) .cm-strong { font-weight: 700; }
 :is(#source, #mmdSource) .cm-em { font-style: italic; }
 :is(#source, #mmdSource) .cm-strikethrough { text-decoration: line-through; }
 :is(#source, #mmdSource) .cm-link { color: var(--accent); }
+#source .cm-broken-link { text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; }
 :is(#source, #mmdSource) .cm-url, :is(#source, #mmdSource) .cm-formatting, :is(#source, #mmdSource) .cm-hr, :is(#source, #mmdSource) .cm-meta { color: var(--soft); }
 :is(#source, #mmdSource) .cm-comment { color: var(--edit); }
 :is(#source, #mmdSource) .cm-quote { color: var(--soft); font-style: italic; }

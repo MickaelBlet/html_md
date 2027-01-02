@@ -69,9 +69,9 @@ cat_files() { for f in "$@"; do cat "$p/$f"; printf '\n'; done; }
     addon/dialog/dialog.js addon/search/searchcursor.js addon/search/search.js addon/search/jump-to-line.js \
     addon/search/match-highlighter.js addon/comment/comment.js addon/edit/closebrackets.js addon/edit/matchbrackets.js \
     addon/edit/continuelist.js addon/selection/active-line.js addon/fold/foldcode.js addon/fold/foldgutter.js \
-    addon/fold/markdown-fold.js; } > "${out}/codemirror.js"
+    addon/fold/markdown-fold.js addon/hint/show-hint.js; } > "${out}/codemirror.js"
 { printf '/*! codemirror %s\n' "${CODEMIRROR}"; sed 's#\*/#* /#g' "$p/LICENSE"; printf '*/\n'
-  cat_files lib/codemirror.css addon/dialog/dialog.css addon/fold/foldgutter.css; } > "${out}/codemirror.css"
+  cat_files lib/codemirror.css addon/dialog/dialog.css addon/fold/foldgutter.css addon/hint/show-hint.css; } > "${out}/codemirror.css"
 
 # draw.io viewer: not on npm, taken from the release tag on GitHub.
 d="${tmp}/drawio"

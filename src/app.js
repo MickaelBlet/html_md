@@ -552,6 +552,7 @@ function render() {
   $('pagebar').hidden = $('work').hidden = !has;
   document.body.classList.toggle('open', has);
   if (!has) return;
+  markBroken();
   const entry = current && files.get(current);
   for (const b of ['edit', 'rename', 'download', 'delete']) $(b).disabled = !entry;
   renderCrumbs();
@@ -953,6 +954,7 @@ function setEditing(on, quiet = false) {
     else if (d.getValue() !== text) d.setValue(text);
     if (cm.getDoc() !== d) cm.swapDoc(d);
     cm.refresh();
+    markBroken();
     if (!quiet) cm.focus();
   }
 }
@@ -984,6 +986,73 @@ cm.on('changes', () => {
     followCursor(true);
   }, 250);
 });
+
+/* ---------- Editor: link completion ---------- */
+
+// Completes the target of [[...]], ![[...]], [..](...) and ![..](...) with the pages and files of the wiki.
+// The target is the relative path of the file, as is.
+function linkContext(cm) {
+  const c = cm.getCursor(), before = cm.getLine(c.line).slice(0, c.ch);
+  let m = /(!?)\[\[([^[\]|#\n]*)$/.exec(before);
+  if (m) return { wiki: true, embed: !!m[1], typed: m[2], from: Pos(c.line, c.ch - m[2].length) };
+  m = /(!?)\[(?:\\.|[^\]\n])*\]\(\s*(<?)([^()\s<>#]*)$/.exec(before);
+  if (m) return { wiki: false, embed: !!m[1], angle: !!m[2], typed: m[3], from: Pos(c.line, c.ch - m[3].length) };
+  return null;
+}
+function linkHint(cm) {
+  const ctx = linkContext(cm), page = cm.getDoc().path;
+  if (!ctx || !page) return;
+  const typed = loose(safeDecode(ctx.typed)).replace(/^[./-]+/, '');
+  const cands = [...files.keys()].filter(p => p !== page && (ctx.embed
+    ? IMG.test(p) || DIO.test(p) || (ctx.wiki && MD.test(p)) : ctx.wiki ? MD.test(p) : true));
+  const list = [];
+  for (const p of cands) {
+    const key = loose(p), at = key.indexOf(typed);
+    if (typed && at < 0) continue;
+    let text = relPath(dirOf(page), p);
+    if (!ctx.wiki && !ctx.angle) text = text.replace(/[ ()<>%]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase());
+    const rank = (baseName(key).startsWith(typed) ? 0 : loose(baseName(p)).includes(typed) ? 1 : 2) * 1e4 + at;
+    list.push({ text, displayText: p, rank, hint: pickLink(ctx) });
+  }
+  if (!list.length) return;
+  list.sort((a, b) => a.rank - b.rank || collator.compare(a.displayText, b.displayText));
+  return { list: list.slice(0, 50), from: ctx.from, to: cm.getCursor() };
+}
+// Puts the target in, then the closing ]] or ) unless it follows already, and moves the cursor past it.
+const pickLink = ctx => (cm, data, item) => {
+  const close = ctx.wiki ? ']]' : (ctx.angle ? '>' : '') + ')';
+  const end = data.to, rest = cm.getLine(end.line).slice(end.ch);
+  const skip = rest.startsWith(close) ? close.length : 0;
+  cm.replaceRange(item.text + (skip ? '' : close), data.from, end, 'complete');
+  const at = cm.getCursor();
+  cm.setCursor(Pos(at.line, at.ch + skip));
+};
+const HINT_OPTIONS = { hint: linkHint, completeSingle: false, closeCharacters: /[()[\]{}|#<>\n]/ };
+// Typing opens the list; closebrackets types its pairs with no origin.
+const typedChange = c => c.origin === '+input' || (c.origin == null && c.text.length === 1 && /^[[\]()]+$/.test(c.text[0]));
+cm.on('changes', (_, list) => {
+  if (list.some(typedChange) && !cm.state.completionActive && cm.somethingSelected() === false && linkContext(cm)) cm.showHint(HINT_OPTIONS);
+});
+CodeMirror.commands.linkHint = cm => cm.showHint(HINT_OPTIONS);
+cm.addKeyMap({ 'Ctrl-Space': 'linkHint' });
+
+/* ---------- Editor: broken links ---------- */
+
+// Links and images of the edited page that point to no page or file: underlined in red (.cm-broken-link).
+function markBroken() {
+  if (!editing) return;
+  const d = cm.getDoc(), p = d.path;
+  if (!p || files.get(p)?.text !== d.getValue()) return;
+  cm.operation(() => {
+    for (const m of d.getAllMarks()) if (m.className === 'cm-broken-link') m.clear();
+    for (const { start, end, file, encoded } of fileRefs(p)) {
+      const f = file.trim(), page = !encoded || MD.test(f) || !/\.[a-z0-9]{1,5}$/i.test(baseName(f));
+      if (resolveFile(f, p) || (page && resolvePage(f, p))) continue;
+      const title = page ? t('Page not found: {path}', { path: newPathFor(f, p) }) : t('File not found: {path}', { path: f });
+      d.markText(d.posFromIndex(start), d.posFromIndex(end), { className: 'cm-broken-link', attributes: { title } });
+    }
+  });
+}
 
 /* ---------- Editor: preview position ---------- */
 

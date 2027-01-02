@@ -92,8 +92,9 @@ Editor shortcuts:
 | Ctrl+H (Mac: Cmd+Alt+F) | Replace |
 | Ctrl+G | Go to a line |
 | Ctrl+P | Search the wiki |
+| Ctrl+Space | Complete the target of a link |
 
-Brackets and quotes close themselves, and typing one around a selection wraps it. Occurrences of the word under the cursor are highlighted.
+Brackets and quotes close themselves, and typing one around a selection wraps it. Occurrences of the word under the cursor are highlighted. Typing `[[`, `![[`, `](` or `![](` lists the pages and files of the wiki (images only after `!`); type to filter, ↑ / ↓ and Enter to insert the target and close the link. The target is the file's relative path, extension included. Links and images that point to no page or file are underlined in red (hover for the missing path).
 
 The toolbar above the text inserts formatting: bold, italic, heading (each click goes #, ##, ###, then none), link, wiki link, bulleted, numbered and task lists, quote, code, table and Mermaid diagram. The colour button (A) colours the selection: pick a colour of the palette, any colour, or ✕ to remove it. List and quote buttons apply to every selected line, or remove the marker when all lines have it.
 
