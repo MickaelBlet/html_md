@@ -255,7 +255,8 @@ md.use({
 });
 // While markLines is set, an empty <i class="ln" data-line="n" data-end="e"> goes before each top-level block:
 // lines [n, e) are its source. The preview uses them to follow the editor (see previewY).
-// Paragraphs, headings and code blocks that can be edited in the preview (see editablePreview) get data-edit; the inline
+// Paragraphs, headings, code blocks and tables that can be edited in the preview (see editablePreview) get data-edit
+// (table cells that can be edited get data-cell); the inline
 // tokens are wrapped: text in <span class="md-t">, links, images, maths... in <span class="md-atom">, with their source in data-md (URI-encoded).
 let markLines = false;
 const INLINE_ATOMS = new Set(['link', 'image', 'wiki', 'color', 'math', 'codespan', 'br', 'footnoteRef']);
@@ -276,6 +277,11 @@ md.use({
   renderer: {
     strong(tok) { return markLines ? `<strong data-d="${esc(tok.raw.slice(0, 2))}">${this.parser.parseInline(tok.tokens)}</strong>` : false; },
     em(tok) { return markLines ? `<em data-d="${esc(tok.raw[0])}">${this.parser.parseInline(tok.tokens)}</em>` : false; },
+    tablecell(tok) {
+      if (!markLines) return false;
+      const tag = tok.header ? 'th' : 'td';
+      return `<${tag}${tok.align ? ` align="${tok.align}"` : ''}${tok.edit ? ' data-cell=""' : ''}>${this.parser.parseInline(tok.tokens)}</${tag}>\n`;
+    },
     del(tok) { return markLines ? `<del data-d="${esc(/^~+/.exec(tok.raw)[0])}">${this.parser.parseInline(tok.tokens)}</del>` : false; },
   },
   hooks: {
@@ -287,7 +293,8 @@ md.use({
         if (tok.type !== 'footnotes' && tok.type !== 'space') {
           const end = line + tok.raw.replace(/\n+$/, '').split('\n').length;
           const edit = (tok.type === 'paragraph' || tok.type === 'heading') && tok.tokens?.length && wrapInline(tok.tokens) ? ` data-edit="${tok.type[0]}"`
-            : tok.type === 'code' && (tok.lang || '').trim().toLowerCase() !== 'mermaid' ? ' data-edit="c"' : '';
+            : tok.type === 'code' && (tok.lang || '').trim().toLowerCase() !== 'mermaid' ? ' data-edit="c"'
+              : tok.type === 'table' && [tok.header, ...tok.rows].flat().map(c => (c.edit = wrapInline(c.tokens))).some(Boolean) ? ' data-edit="t"' : '';
           out.push({ type: 'html', block: true, pre: false, raw: '', text: `<i class="ln" data-line="${line}" data-end="${end}"${edit}></i>` });
         }
         out.push(tok);
@@ -1183,18 +1190,21 @@ let pvTimer = 0, pvDirty = false;
 function editableBlock(mark) {
   const b = mark.nextElementSibling;
   const kind = mark.dataset.edit;
-  return b && !b.classList.contains('ln') && (kind === 'p' ? b.tagName === 'P' : kind === 'c' ? b.tagName === 'PRE' && b.firstElementChild?.tagName === 'CODE' : isHeading(b)) ? b : null;
+  return b && !b.classList.contains('ln') && (kind === 'p' ? b.tagName === 'P' : kind === 'c' ? b.tagName === 'PRE' && b.firstElementChild?.tagName === 'CODE'
+    : kind === 't' ? b.tagName === 'TABLE' : isHeading(b)) ? b : null;
 }
 function editablePreview() {
   for (const mark of $('page').querySelectorAll('.ln[data-edit]')) {
-    const b = editableBlock(mark);
-    if (!b) continue;
-    if (!editing) { b.classList.remove('pv-edit'); for (const e of [b, ...b.querySelectorAll('.md-atom')]) e.removeAttribute('contenteditable'); continue; }
-    b.classList.add('pv-edit');
-    b.contentEditable = PLAIN_ONLY ? 'plaintext-only' : 'true';
-    b.spellcheck = mark.dataset.edit !== 'c';
-    for (const a of b.querySelectorAll('.md-atom')) a.contentEditable = 'false';
-    for (const t of b.querySelectorAll('.md-t')) pvText.set(t, t.textContent);
+    const block = editableBlock(mark);
+    if (!block) continue;
+    for (const b of mark.dataset.edit === 't' ? block.querySelectorAll('th[data-cell], td[data-cell]') : [block]) {
+      if (!editing) { b.classList.remove('pv-edit'); for (const e of [b, ...b.querySelectorAll('.md-atom')]) e.removeAttribute('contenteditable'); continue; }
+      b.classList.add('pv-edit');
+      b.contentEditable = PLAIN_ONLY ? 'plaintext-only' : 'true';
+      b.spellcheck = mark.dataset.edit !== 'c';
+      for (const a of b.querySelectorAll('.md-atom')) a.contentEditable = 'false';
+      for (const t of b.querySelectorAll('.md-t')) pvText.set(t, t.textContent);
+    }
   }
 }
 // Escapes the Markdown characters of text typed in the preview.
@@ -1206,17 +1216,35 @@ function escapeMd(s) {
         : c === '&' ? (/^&#?\w+;/.test(s.slice(i)) ? '&amp;' : c) : '\\' + c);
 }
 // Markdown of the inline content of a block edited in the preview.
-function inlineMd(node) {
+// In a table cell (cell set), every | is escaped: marked has already unescaped those of the source.
+function inlineMd(node, cell = false) {
+  const p = cell ? s => s.replace(/\|/g, '\\|') : s => s;
   let out = '';
   for (const n of node.childNodes) {
-    if (n.nodeType === 3) out += escapeMd(n.data);
+    if (n.nodeType === 3) out += p(escapeMd(n.data));
     else if (n.nodeType !== 1 || n.tagName === 'BR') continue;
-    else if (n.classList.contains('md-atom')) out += decodeURIComponent(n.dataset.md);
-    else if (n.classList.contains('md-t')) out += pvText.get(n) === n.textContent ? decodeURIComponent(n.dataset.md) : escapeMd(n.textContent);
-    else if (n.dataset.d) { const inner = inlineMd(n); if (inner) out += n.dataset.d + inner + n.dataset.d; }
-    else out += inlineMd(n);
+    else if (n.classList.contains('md-atom')) out += p(decodeURIComponent(n.dataset.md));
+    else if (n.classList.contains('md-t')) out += p(pvText.get(n) === n.textContent ? decodeURIComponent(n.dataset.md) : escapeMd(n.textContent));
+    else if (n.dataset.d) { const inner = inlineMd(n, cell); if (inner) out += n.dataset.d + inner + n.dataset.d; }
+    else out += inlineMd(n, cell);
   }
   return out;
+}
+// A table row with the content of cell col replaced by md (cells split on the | not escaped, as marked does).
+function cellLine(line, col, md) {
+  const pipes = [];
+  for (let i = 0; i < line.length; i++) if (line[i] === '\\') i++; else if (line[i] === '|') pipes.push(i);
+  const lead = /^\s*\|/.test(line), trail = pipes.length > +lead && pipes.at(-1) === line.trimEnd().length - 1;
+  const bounds = [lead ? pipes[0] : -1, ...pipes.slice(+lead, trail ? -1 : pipes.length), trail ? pipes.at(-1) : line.length];
+  if (col >= bounds.length - 1) { // the row has fewer cells than the header
+    if (!md) return line;
+    let l = line.trimEnd() + (trail ? '' : ' |');
+    for (let k = bounds.length - 1; k < col; k++) l += '  |';
+    return l + ' ' + md + ' |';
+  }
+  const a = bounds[col] + 1, b = bounds[col + 1], seg = line.slice(a, b), blank = !seg.trim();
+  const before = blank ? ' ' : /^\s*/.exec(seg)[0], after = blank ? ' ' : /\s*$/.exec(seg)[0];
+  return line.slice(0, a) + (md ? before + md + after : blank ? seg : ' ') + line.slice(b);
 }
 // Block markers at the start of a line would change the kind of block: they are escaped.
 const escapeStart = s => s.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2').replace(/^(#{1,6}(?=\s|$)|>|[-+](?=\s|$)|=+\s*$)/, '\\$1');
@@ -1257,9 +1285,9 @@ function commitPreview() {
   if (!s || cm.getDoc() !== s.doc || s.end > cm.lineCount()) return;
   const from = { line: s.start, ch: 0 }, to = { line: s.end - 1, ch: cm.getLine(s.end - 1).length };
   const old = cm.getRange(from, to), ol = old.split('\n');
-  const nl = (s.code ? codeMd(s) : s.pre + escapeStart(inlineMd(s.el)) + s.post).split('\n');
+  const nl = (s.code ? codeMd(s) : s.cell != null ? cellLine(old, s.cell, inlineMd(s.el, true)) : s.pre + escapeStart(inlineMd(s.el)) + s.post).split('\n');
   // marked drops the indentation of the following lines: it is put back while the lines stay the same
-  if (!s.code && nl.length === ol.length) for (let i = 1; i < nl.length; i++) nl[i] = /^[ \t]*/.exec(ol[i])[0] + nl[i].replace(/^[ \t]+/, '');
+  if (!s.code && s.cell == null && nl.length === ol.length) for (let i = 1; i < nl.length; i++) nl[i] = /^[ \t]*/.exec(ol[i])[0] + nl[i].replace(/^[ \t]+/, '');
   const text = nl.join('\n');
   if (old === text) return;
   let a = 0, b = 0;
@@ -1272,7 +1300,8 @@ function commitPreview() {
   });
   // The markers of the blocks below follow the new line count, so that they stay right until the next render.
   const end = s.start + text.split('\n').length, d = end - s.end;
-  s.mark.dataset.end = s.end = end;
+  s.end = end;
+  if (s.cell == null) s.mark.dataset.end = end;
   if (d) for (const m of $('page').querySelectorAll('.ln')) {
     if (!(s.mark.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
     m.dataset.line = +m.dataset.line + d;
@@ -1284,9 +1313,16 @@ const pvBlock = n => n?.closest?.('#page .pv-edit[contenteditable]:not([contente
 $('page').addEventListener('focusin', e => {
   const el = pvBlock(e.target);
   if (!el || !editing || el === pvEdit?.el) return;
-  const mark = el.previousElementSibling, start = +mark.dataset.line, end = +mark.dataset.end;
+  const cell = el.matches('th, td'), mark = (cell ? el.closest('table') : el).previousElementSibling;
+  let start = +mark.dataset.line, end = +mark.dataset.end;
+  if (cell) { // the header row, the delimiter row, then the body rows
+    const tr = el.parentElement;
+    start += tr.parentElement.tagName === 'THEAD' ? 0 : tr.sectionRowIndex + 2;
+    if (start >= end) return;
+    end = start + 1;
+  }
   if (end > cm.lineCount()) return;
-  pvEdit = { el, mark, doc: cm.getDoc(), start, end, ...blockFrame(mark, start, end) };
+  pvEdit = { el, mark, doc: cm.getDoc(), start, end, ...(cell ? { cell: el.cellIndex } : blockFrame(mark, start, end)) };
   cm.setCursor({ line: start, ch: 0 });
 });
 $('page').addEventListener('focusout', e => {

@@ -230,6 +230,7 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md .pv-edit { cursor: text; border-radius: 3px; outline: 1px solid transparent; outline-offset: 3px; }
 .md .pv-edit:hover { outline-color: var(--line); }
 .md .pv-edit:focus { outline: 2px solid var(--accent); }
+.md th.pv-edit, .md td.pv-edit { outline-offset: -2px; }
 .md .pv-edit .md-atom { cursor: default; }
 .md .pv-edit .md-atom a { cursor: pointer; }
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.4em 0 .5em; line-height: 1.25; scroll-margin-top: 12px; }
