@@ -33,7 +33,7 @@ The interface is in English by default. French, German, Spanish, Italian, Portug
 | Pages | New page, rename / move, delete, download. Images and diagrams are renamed with their links updated. |
 | Navigation | Breadcrumbs, headings of the current page in the page list, *Linked from* box, browser back / forward. |
 | Search | Ctrl+K, over the names and the text of every page. |
-| Markdown | GitHub Flavored Markdown (tables, task lists, strikethrough), footnotes, code colouring, Mermaid and draw.io diagrams, KaTeX maths, raw HTML (sanitised). |
+| Markdown | GitHub Flavored Markdown (tables, task lists, strikethrough), footnotes, definition lists, highlight, subscript / superscript, emoji shortcodes, custom heading ids, code colouring, Mermaid and draw.io diagrams, KaTeX maths, raw HTML (sanitised). |
 | Export | The whole wiki as a `.zip`. |
 | Themes | Light and dark, following the system until switched. |
 
@@ -70,6 +70,7 @@ To add a language, add its code and name to `LANGS` in `src/i18n.js`, then one t
 | --- | --- | --- |
 | [marked](https://github.com/markedjs/marked) | 18.4.5 | MIT |
 | [marked-footnote](https://github.com/bent10/marked-extensions) | 1.4.0 | MIT |
+| [gemoji](https://github.com/wooorm/gemoji) | 8.1.0 | MIT |
 | [DOMPurify](https://github.com/cure53/DOMPurify) | 3.5.2 | Apache 2.0 or MPL 2.0 |
 | [highlight.js](https://github.com/highlightjs/highlight.js) | 11.13.0 | BSD 3-Clause |
 | [Mermaid](https://github.com/mermaid-js/mermaid) | 13.0.0 | MIT |

@@ -67,6 +67,17 @@ Includes are resolved like wiki links[^1].
 [Red]{red}, [orange]{orange}, [yellow]{yellow}, [green]{green}, [blue]{blue}, [purple]{purple}, [gray]{gray}, and [any **colour**]{#d4359b}.
 [A coloured wiki link: [[getting-started]]]{green}, or [[includes]]{purple}. [Unknown]{colour} stays as typed.
 
+## Extended syntax {#extended}
+
+==Highlighted==, H~2~O, X^2^, ~~struck~~, emoji :tada: :+1:. This heading has the id `extended`: [[features#extended]].
+
+Wiki
+: A site of linked pages.
+
+Include
+: A page shown inside another one.
+: Written `![[page.md]]` on its own line.
+
 ## Images
 
 ![Logo](../images/logo.svg)

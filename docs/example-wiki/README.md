@@ -16,3 +16,7 @@ The next section is not written here: it comes from `guide/getting-started.md`.
 ## Only one section of another page
 
 ![[guide/features.md#Diagrams]]
+
+## A section found by its custom id
+
+![[guide/features.md#extended]]

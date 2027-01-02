@@ -6,6 +6,7 @@ set -eu
 
 MARKED=18.4.5
 FOOTNOTE=1.4.0
+GEMOJI=8.1.0
 DOMPURIFY=3.5.2
 HLJS=11.13.0
 MERMAID=13.0.0
@@ -38,6 +39,15 @@ p=$(fetch marked-footnote "${FOOTNOTE}")
 # The package ships no LICENSE file; package.json declares MIT.
 { printf '/*! marked-footnote %s | (c) Beni Arisandi | MIT License | https://github.com/bent10/marked-extensions */\n' "${FOOTNOTE}"; cat "$p/dist/index.umd.js"; } > "${out}/marked-footnote.min.js"
 sed -i '/^\/\/# sourceMappingURL/d' "${out}/marked-footnote.min.js"
+
+# gemoji: the GitHub emoji shortcodes, as a global map EMOJI { name: emoji } (every alias of each emoji).
+p=$(fetch gemoji "${GEMOJI}")
+{ printf '/*! gemoji %s\n' "${GEMOJI}"; sed 's#\*/#* /#g' "$p/license"; printf '*/\n'
+  awk '
+    /^    emoji: / { e = $0; sub(/^    emoji: \047/, "", e); sub(/\047,$/, "", e) }
+    /^    names: \[/ { n = $0; sub(/^    names: \[/, "", n); sub(/\],$/, "", n); k = split(n, a, /, */)
+      for (i = 1; i <= k; i++) { gsub(/\047/, "", a[i]); printf "%s\"%s\":\"%s\"", (c++ ? "," : ""), a[i], e } }
+    BEGIN { printf "var EMOJI = {" } END { print "};" }' "$p/index.js"; } > "${out}/emoji.js"
 
 p=$(fetch dompurify "${DOMPURIFY}")
 cp "$p/dist/purify.min.js" "${out}/purify.min.js"

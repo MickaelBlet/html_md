@@ -255,6 +255,11 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md center { display: block; margin: 0 0 1em; }
 .md th, .md td { padding: 6px 12px; border: 1px solid var(--line); }
 .md th { background: var(--code); }
+.md mark { padding: 0 .15em; border-radius: 3px; color: inherit; background: #fff1a8; }
+:root[data-theme=dark] .md mark { background: #6b5a12; }
+.md dl { margin: 0 0 1em; }
+.md dt { font-weight: 600; }
+.md dd { margin: 0 0 .5em 2em; }
 .md hr { border: 0; border-top: 2px solid var(--line); margin: 1.5em 0; }
 .md li > input[type=checkbox] { margin: 0 .4em 0 -1.2em; }
 .md li:has(> input[type=checkbox]) { list-style: none; }

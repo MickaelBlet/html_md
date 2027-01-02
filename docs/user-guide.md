@@ -168,7 +168,7 @@ The settings button, at the right end of the top bar:
 
 ## Markdown
 
-The help button (?) lists the syntax. Supported: GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks), footnotes, code blocks coloured by language, ` ```mermaid ` diagrams, draw.io diagrams (`![[file.drawio]]`), `$…$` and `$$…$$` maths, coloured text, raw HTML (scripts are removed). Table columns are aligned with `:--`, `:-:` and `--:`; text, images and tables are centred or right-aligned with `<div align="center">`, `<p align="right">`, `<center>` or `style="text-align: center"` (leave a blank line after the opening tag for Markdown inside it).
+The help button (?) lists the syntax. Supported: GitHub Flavored Markdown (tables, task lists, strikethrough, autolinks), footnotes, definition lists (`Term` then `: Definition`), `==highlight==`, `H~2~O` subscript and `X^2^` superscript (no unescaped space inside; `~a b~` stays struck through), GitHub emoji shortcodes (`:smile:`), custom heading ids (`## Title {#my-id}`, for links `#my-id` and includes `![[page.md#my-id]]`), code blocks coloured by language, ` ```mermaid ` diagrams, draw.io diagrams (`![[file.drawio]]`), `$…$` and `$$…$$` maths, coloured text, raw HTML (scripts are removed). Table columns are aligned with `:--`, `:-:` and `--:`; text, images and tables are centred or right-aligned with `<div align="center">`, `<p align="right">`, `<center>` or `style="text-align: center"` (leave a blank line after the opening tag for Markdown inside it).
 
 ![Code, maths and diagrams](images/features.png)
 

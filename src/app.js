@@ -183,6 +183,11 @@ function scrollToAnchor(anchor) {
 // Text colours of [text]{name}: theme-aware classes .c-name (style.css).
 const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'gray'];
 const md = new marked.Marked({ gfm: true });
+// Definition list (see the dl extension): a term line that does not start another block, then ": definition" lines.
+const DL_TERM = String.raw` {0,3}(?![ :]|[-*+]\s|\d{1,9}[.)]\s|[#>|]|\`\`\`|~~~)[^\n]*\S[^\n]*\n`;
+const DL_DEF = String.raw` {0,3}:[ \t][^\n]*(?:\n(?: {2,}|\t)[^\n]*\S[^\n]*)*(?:\n|$)`;
+const DL_START = new RegExp(String.raw`(^|\n)${DL_TERM} {0,3}:[ \t]`);
+const DL = new RegExp(String.raw`^${DL_TERM}(?:${DL_DEF})+(?:\n*${DL_TERM}(?:${DL_DEF})+)*\n*`);
 md.use(markedFootnote());
 md.use({
   extensions: [
@@ -238,6 +243,60 @@ md.use({
         return `<span ${attr}>${this.parser.parseInline(tok.tokens)}</span>`;
       },
     },
+    // ==highlight==, H~2~O subscript, X^2^ superscript. ~x~ is a subscript only without unescaped spaces (as in
+    // Pandoc): ~~x~~ and ~a b~ are left to marked's strikethrough. They keep their delimiter for editing in the preview.
+    ...[['mark', 'mark', '==', /==(?=[^\s=])(?:\\.|[^\\\n])*?[^\s\\]==(?!=)/], ['sub', 'sub', '~', /(?<!~)~(?!~)(?:\\.|[^\s~\\])+~(?!~)/],
+      ['sup', 'sup', '^', /\^(?:\\.|[^\s^\\])+\^/]].map(([name, tag, d, re, at = new RegExp('^' + re.source.replace('(?<!~)', ''))]) => ({
+      name, level: 'inline',
+      start(src) { const m = re.exec(src); return m ? m.index : undefined; },
+      tokenizer(src) {
+        const m = at.exec(src);
+        if (m) return { type: name, raw: m[0], tokens: this.lexer.inlineTokens(m[0].slice(d.length, -d.length)) };
+      },
+      renderer(tok) { return `<${tag}${markLines ? ` data-d="${d}"` : ''}>${this.parser.parseInline(tok.tokens)}</${tag}>`; },
+    })),
+    { // :name: GitHub emoji shortcode (vendor/emoji.js); unknown names stay text.
+      name: 'emoji', level: 'inline',
+      start(src) {
+        for (const m of src.matchAll(/:([a-z0-9_+-]+):/g)) if (Object.hasOwn(EMOJI, m[1])) return m.index;
+      },
+      tokenizer(src) {
+        const m = /^:([a-z0-9_+-]+):/.exec(src);
+        if (m && Object.hasOwn(EMOJI, m[1])) return { type: 'emoji', raw: m[0], name: m[1] };
+      },
+      renderer: tok => `<span class="emoji" title="${tok.raw}">${EMOJI[tok.name]}</span>`,
+    },
+    { // ## Heading {#custom-id}: the heading renderer takes the id (data-id, see render()); elsewhere the text stays.
+      name: 'headingId', level: 'inline',
+      start(src) { const m = / *\{#[\w:.-]+\} *$/.exec(src); return m ? m.index : undefined; },
+      tokenizer(src) {
+        const m = /^ *\{#([\w:.-]+)\} *$/.exec(src);
+        if (m) return { type: 'headingId', raw: m[0], id: m[1] };
+      },
+      renderer: tok => tok.inHeading ? '' : esc(tok.raw),
+    },
+    { // Definition list: a term line, then one or more ": definition" lines (continued by indented lines).
+      name: 'dl', level: 'block',
+      start(src) { const m = DL_START.exec(src); return m ? m.index + m[1].length : undefined; },
+      tokenizer(src) {
+        const m = DL.exec(src);
+        if (!m) return;
+        const items = [];
+        let def = false; // the previous line is part of a definition
+        for (const line of m[0].replace(/\n+$/, '').split('\n')) {
+          const d = /^ {0,3}:[ \t]+(.*)$/.exec(line), it = items.at(-1);
+          if (!line.trim()) def = false;
+          else if (d) { it.defs.push(d[1]); def = true; }
+          else if (def && /^(?: {2,}|\t)/.test(line)) it.defs[it.defs.length - 1] += '\n' + line.trim();
+          else { items.push({ term: line.trim(), defs: [] }); def = false; }
+        }
+        for (const it of items) { it.term = this.lexer.inlineTokens(it.term); it.defs = it.defs.map(d => this.lexer.inlineTokens(d.trim())); }
+        return { type: 'dl', raw: m[0], items };
+      },
+      renderer(tok) {
+        return `<dl>\n${tok.items.map(it => `<dt>${this.parser.parseInline(it.term)}</dt>\n${it.defs.map(d => `<dd>${this.parser.parseInline(d)}</dd>\n`).join('')}`).join('')}</dl>\n`;
+      },
+    },
     { // $...$, not followed by a digit, so that prices are left alone.
       name: 'math', level: 'inline',
       start(src) { const i = src.indexOf('$'); return i < 0 ? undefined : i; },
@@ -249,6 +308,12 @@ md.use({
     },
   ],
   renderer: {
+    heading(tok) {
+      const hid = tok.tokens.find(x => x.type === 'headingId');
+      if (!hid) return false;
+      hid.inHeading = true;
+      return `<h${tok.depth} data-id="${esc(hid.id)}">${this.parser.parseInline(tok.tokens)}</h${tok.depth}>\n`;
+    },
     code(tok) {
       if ((tok.lang || '').trim().toLowerCase() === 'mermaid') return `<pre class="mermaid-ph">${esc(tok.text)}</pre>\n`;
       return false;
@@ -261,14 +326,14 @@ md.use({
 // (table cells that can be edited get data-cell); the inline
 // tokens are wrapped: text in <span class="md-t">, links, images, maths... in <span class="md-atom">, with their source in data-md (URI-encoded).
 let markLines = false;
-const INLINE_ATOMS = new Set(['link', 'image', 'wiki', 'color', 'math', 'codespan', 'br', 'footnoteRef']);
+const INLINE_ATOMS = new Set(['link', 'image', 'wiki', 'color', 'math', 'codespan', 'br', 'footnoteRef', 'emoji', 'headingId']);
 const htmlTok = text => ({ type: 'html', raw: '', text, block: false, inLink: false, inRawBlock: false });
 function wrapInline(tokens) {
   const out = [];
   for (const t of tokens) {
     const cls = t.type === 'text' || t.type === 'escape' ? 'md-t' : INLINE_ATOMS.has(t.type) ? 'md-atom' : '';
     if (cls) out.push(htmlTok(`<span class="${cls}" data-md="${encodeURIComponent(t.raw)}">`), t, htmlTok('</span>')); // encoded: DOMPurify trims attributes
-    else if ((t.type === 'strong' || t.type === 'em' || t.type === 'del') && wrapInline(t.tokens)) out.push(t);
+    else if (['strong', 'em', 'del', 'mark', 'sub', 'sup'].includes(t.type) && wrapInline(t.tokens)) out.push(t);
     else return false;
   }
   tokens.splice(0, tokens.length, ...out);
@@ -352,7 +417,7 @@ function buildFile(path, stack, section = '', label = '') {
 // Keeps only the heading named section and what follows it, up to the next heading of the same or a higher level.
 function extractSection(box, section) {
   const want = slug(section), heads = [...box.children].filter(isHeading);
-  const h = heads.find(x => slug(x.textContent) === want);
+  const h = heads.find(x => x.dataset.id === section || slug(x.textContent) === want);
   if (!h) return false;
   const level = +h.tagName[1], keep = [h];
   for (let n = h.nextElementSibling; n && !(isHeading(n) && +n.tagName[1] <= level); n = n.nextElementSibling) keep.push(n);
@@ -626,7 +691,7 @@ function render() {
   const seen = new Map();
   for (const h of box.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
     if (h.closest('.footnotes')) continue;
-    let id = slug(h.textContent) || 'section';
+    let id = h.dataset.id || slug(h.textContent) || 'section';
     const k = seen.get(id) || 0;
     seen.set(id, k + 1);
     if (k) id += '-' + k;
@@ -669,7 +734,7 @@ function titleOf(p) {
   const c = titles.get(p);
   if (c?.text === text) return c.title;
   const m = /^ {0,3}# +(.+?) *#* *$/m.exec(text.replace(/^(```|~~~)[\s\S]*?^\1/gm, ''));
-  const title = m ? m[1].replace(/[*_`[\]]/g, '') : pageName(p);
+  const title = m ? m[1].replace(/ *\{#[\w:.-]+\}$/, '').replace(/[*_`[\]]/g, '') : pageName(p);
   titles.set(p, { text, title });
   return title;
 }
@@ -1255,10 +1320,11 @@ function editablePreview() {
 // Escapes the Markdown characters of text typed in the preview.
 function escapeMd(s) {
   const word = c => /[\p{L}\p{N}]/u.test(c || '');
-  return s.replace(/\u00a0/g, ' ').replace(/[\\`*[\]$~_<&]/g, (c, i) =>
-    c === '_' ? (word(s[i - 1]) && word(s[i + 1]) ? c : '\\' + c)
-      : c === '<' ? (/[a-z/!?]/i.test(s[i + 1] || '') ? '\\' + c : c)
-        : c === '&' ? (/^&#?\w+;/.test(s.slice(i)) ? '&amp;' : c) : '\\' + c);
+  return s.replace(/\u00a0/g, ' ').replace(/[\\`*[\]$~^=_<&]/g, (c, i) =>
+    c === '=' ? (s[i - 1] === '=' || s[i + 1] === '=' ? '\\' + c : c)
+      : c === '_' ? (word(s[i - 1]) && word(s[i + 1]) ? c : '\\' + c)
+        : c === '<' ? (/[a-z/!?]/i.test(s[i + 1] || '') ? '\\' + c : c)
+          : c === '&' ? (/^&#?\w+;/.test(s.slice(i)) ? '&amp;' : c) : '\\' + c);
 }
 // The text cur typed over src (a .md-t span, see pvSrc), with the soft breaks of src back in the parts left unchanged.
 function withBreaks(src, cur) {
@@ -3521,10 +3587,14 @@ const HELP = [
   ['![[image.png]]', 'Shows an image of the wiki'],
   ['', 'Formatting'],
   ['**bold**  *italic*  ~~struck~~', 'Text styles'],
+  ['==highlight==  H~2~O  X^2^', 'Highlight, subscript, superscript'],
+  [':smile:  :+1:', 'Emoji'],
   ['[text]{red}  [text]{#0a7}', 'Coloured text: red, orange, yellow, green, blue, purple, gray, or #hex'],
   ['# Title\n## Subtitle', 'Headings'],
+  ['## Title {#custom-id}', 'Heading with a custom id'],
   ['- item\n1. item\n- [ ] task', 'Lists and task lists'],
   ['| a | b |\n|---|---|\n| 1 | 2 |', 'Tables'],
+  ['Term\n: Definition', 'Definition list'],
   ['```js\ncode\n```', 'Code with syntax colouring'],
   ['```mermaid\ngraph LR; A-->B\n```', 'Mermaid diagram'],
   ['$E=mc^2$   $$\\sum x$$', 'Maths (KaTeX)'],

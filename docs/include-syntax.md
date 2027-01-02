@@ -13,6 +13,7 @@ A page can show another page as one of its sections, without a link to click. Th
 | `![[page.md]]` | The whole page. |
 | `![[page]]` | Same: `.md` is optional. |
 | `![[page.md#Some heading]]` | Only that heading and its content, up to the next heading of the same or a higher level. |
+| `![[page.md#my-id]]` | The section of the heading written `## Title {#my-id}`. |
 | `![[#Some heading]]` | A section of the current page. |
 | `![[page.md\|Custom title]]` | The whole page, with its first heading replaced by this title (added if the page has none). |
 | `![[page.md#Some heading\|Custom title]]` | Both. |
