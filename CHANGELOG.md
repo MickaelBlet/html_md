@@ -55,7 +55,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Headings of the current page listed under it in the page list.
 - Resizable page list and editor; the page list can be hidden; full-width pages; layout remembered.
 - Light and dark themes; English, French, German, Spanish, Italian, Portuguese and Dutch.
-- Screenshots in the user guide and the README.
+- Screenshots in the user guide and the README (updated to the current interface, plus a text file opened in the wiki).
+- Example wiki: a link to a non-Markdown file (`files/hello.py`).
 
 ### Changed
 
