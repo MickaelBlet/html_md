@@ -7,10 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Rename a page in place from the page list: button shown on hover, or F2.
+- Rename a page or a file (image, diagram, attached file) in place from the page list: button shown on hover, or F2.
 - Icons for folders and pages in the page list.
 - Editable preview: while editing, the text of paragraphs and headings can be typed in the preview, and is written back into the Markdown (links, images, maths and code inside are kept as they are).
 - Completion of link targets in the editor: typing `[[`, `![[`, `](` or `![](` (or Ctrl+Space) lists the pages, images and files of the wiki.
+- Setting **Show the .md extension**: page names in the page list, the breadcrumbs and the tab title keep their `.md`.
 - Setting **Preview on the left**: swaps the editor and the preview.
 - The editor underlines in red the links and images that point to no page or file.
 - The page list shows the other files of the wiki (images, diagrams, attached files), to open, rename, move or delete them; an open image is shown, with the pages that link to it. Renaming or deleting a file first lists the pages whose links will be updated, or will point to another file or break.
