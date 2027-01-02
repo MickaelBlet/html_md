@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Editable preview: while editing, the text of paragraphs and headings can be typed in the preview, and is written back into the Markdown (links, images, maths and code inside are kept as they are).
 - Completion of link targets in the editor: typing `[[`, `![[`, `](` or `![](` (or Ctrl+Space) lists the pages, images and files of the wiki.
 - Setting **Preview on the left**: swaps the editor and the preview.
 - The editor underlines in red the links and images that point to no page or file.
