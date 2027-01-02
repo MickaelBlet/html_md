@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- No network request is possible: files never leave the device (except a diagram opened in the draw.io editor, a frame). -->
-<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'; object-src 'none'">
 <title>Markdown wiki</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='22' rx='3' fill='%230b6470'/%3E%3Cpath d='M7 21V11l4 5 4-5v10M21 11v9M18 17l3 3 3-3' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -29209,6 +29209,9 @@ const TEXTS = [
   ['Not a valid .zip file.', 'Fichier .zip invalide.', 'Keine gültige .zip-Datei.', 'Archivo .zip no válido.', 'File .zip non valido.', 'Ficheiro .zip inválido.', 'Geen geldig .zip-bestand.'],
   ['Encrypted .zip files are not supported.', 'Les fichiers .zip chiffrés ne sont pas pris en charge.', 'Verschlüsselte .zip-Dateien werden nicht unterstützt.', 'Los archivos .zip cifrados no son compatibles.', 'I file .zip cifrati non sono supportati.', 'Os ficheiros .zip encriptados não são suportados.', 'Versleutelde .zip-bestanden worden niet ondersteund.'],
   ['Unsupported compression in the .zip file.', 'Compression non prise en charge dans le fichier .zip.', 'Nicht unterstützte Komprimierung in der .zip-Datei.', 'Compresión no compatible en el archivo .zip.', 'Compressione non supportata nel file .zip.', 'Compressão não suportada no ficheiro .zip.', 'Niet-ondersteunde compressie in het .zip-bestand.'],
+  ['No Markdown file at this address.', 'Aucun fichier Markdown à cette adresse.', 'Unter dieser Adresse gibt es keine Markdown-Datei.', 'No hay ningún archivo Markdown en esta dirección.', 'Nessun file Markdown a questo indirizzo.', 'Não há nenhum ficheiro Markdown neste endereço.', 'Geen Markdown-bestand op dit adres.'],
+  ['Opening from the address needs the page to be served over HTTP.', 'L’ouverture depuis l’adresse nécessite que la page soit servie en HTTP.', 'Zum Öffnen über die Adresse muss die Seite über HTTP bereitgestellt werden.', 'Para abrir desde la dirección, la página debe servirse por HTTP.', 'Per aprire dall’indirizzo, la pagina deve essere servita via HTTP.', 'Para abrir a partir do endereço, a página tem de ser servida por HTTP.', 'Openen via het adres vereist dat de pagina via HTTP wordt aangeboden.'],
+  ['Could not read “{name}”.', 'Impossible de lire « {name} ».', '„{name}“ konnte nicht gelesen werden.', 'No se pudo leer «{name}».', 'Impossibile leggere «{name}».', 'Não foi possível ler «{name}».', '‘{name}’ kon niet worden gelezen.'],
   ['No Markdown file in the .zip file.', 'Aucun fichier Markdown dans le fichier .zip.', 'Die .zip-Datei enthält keine Markdown-Datei.', 'El archivo .zip no contiene ningún archivo Markdown.', 'Nessun file Markdown nel file .zip.', 'O ficheiro .zip não contém nenhum ficheiro Markdown.', 'Het .zip-bestand bevat geen Markdown-bestand.'],
   ['This browser cannot write to your folders: changes stay in this page until you download them.', 'Ce navigateur ne peut pas écrire dans vos dossiers : les modifications restent dans cette page jusqu’à ce que vous les téléchargiez.', 'Dieser Browser kann nicht in Ihre Ordner schreiben: Änderungen bleiben in dieser Seite, bis Sie sie herunterladen.', 'Este navegador no puede escribir en sus carpetas: los cambios se quedan en esta página hasta que los descargue.', 'Questo browser non può scrivere nelle tue cartelle: le modifiche restano in questa pagina finché non le scarichi.', 'Este navegador não consegue escrever nas suas pastas: as alterações ficam nesta página até as transferir.', 'Deze browser kan niet in uw mappen schrijven: wijzigingen blijven in deze pagina tot u ze downloadt.'],
   ['Reopen “{name}”', 'Rouvrir « {name} »', '„{name}“ erneut öffnen', 'Volver a abrir «{name}»', 'Riapri «{name}»', 'Reabrir «{name}»', '‘{name}’ opnieuw openen'],
@@ -32407,6 +32410,52 @@ async function loadZip(blob, handle) {
   status(t('Pages: {n}', { n: pages().length }));
   idbSet('dir', handle).then(showReopen).catch(() => {});
 }
+// A wiki given by the page address (?wiki=…), when the page is served over HTTP: a .zip file,
+// or a folder whose server lists its files (python http.server, nginx autoindex, Apache).
+async function fetchOk(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(t('Could not read “{name}”.', { name: decodeURIComponent(url.pathname) }));
+  return r;
+}
+async function loadUrl(value) {
+  const url = new URL(value, location.href);
+  if (!/^https?:$/.test(url.protocol)) { status(t('Opening from the address needs the page to be served over HTTP.'), true); return; }
+  const last = p => decodeURIComponent(p.replace(/\/+$/, '').split('/').pop() || '');
+  if (/\.zip$/i.test(url.pathname)) {
+    const name = last(url.pathname);
+    status(t('Reading “{name}”…', { name }));
+    const blob = await (await fetchOk(url)).blob();
+    await loadZip(new File([blob], name, { type: 'application/zip' }));
+    return;
+  }
+  if (!url.pathname.endsWith('/')) url.pathname += '/';
+  url.search = url.hash = '';
+  const name = last(url.pathname) || url.host;
+  status(t('Reading “{name}”…', { name }));
+  const found = [], seen = new Set();
+  const walk = async (dir, depth) => {
+    const html = await (await fetchOk(dir)).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const u = new URL(a.getAttribute('href'), dir);
+      u.search = u.hash = '';
+      if (u.origin !== dir.origin || !u.pathname.startsWith(dir.pathname) || u.pathname === dir.pathname || seen.has(u.href)) continue;
+      seen.add(u.href);
+      const rel = u.pathname.slice(url.pathname.length).split('/').filter(Boolean).map(decodeURIComponent);
+      if (!rel.length || rel.some(s => s.startsWith('.') || SKIP.has(s))) continue;
+      if (u.pathname.endsWith('/')) { if (depth < 20) await walk(u, depth + 1); }
+      else if (found.length < 5000) found.push({ u, rel });
+    }
+  };
+  await walk(url, 0);
+  if (!found.some(x => MD.test(x.u.pathname))) { status(t('No Markdown file at this address.'), true); return; }
+  const list = await Promise.all(found.map(async ({ u, rel }) => {
+    const blob = await (await fetchOk(u)).blob();
+    return { path: rel.join('/'), file: new File([blob], rel.at(-1), { type: mimeOf(rel.at(-1)) || blob.type }) };
+  }));
+  await loadFiles(list, name);
+}
+
 async function openZip() {
   if (!confirmDiscard()) return;
   if (!window.showOpenFilePicker) { $('zipInput').click(); return; }
@@ -32445,13 +32494,22 @@ async function showReopen() {
     if (dir) $(id).lastChild.textContent = t('Reopen “{name}”', { name: dir.name });
   }
 }
+const reopenHandle = async h => h.kind === 'file' ? loadZip(await h.getFile(), h) : loadDir(h);
 $('reopen').onclick = async () => {
   try {
     const dir = await idbGet('dir');
     if (!dir || await dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
-    if (dir.kind === 'file') await loadZip(await dir.getFile(), dir); else await loadDir(dir);
+    await reopenHandle(dir);
   } catch (e) { fail(e); }
 };
+// At startup, the last folder or .zip opens by itself when the browser kept its permission
+// (Chromium: "Allow on every visit"); no prompt without a click.
+async function autoReopen() {
+  if (!window.showDirectoryPicker) return;
+  const h = await idbGet('dir').catch(() => null);
+  if (!h || await h.queryPermission({ mode: 'readwrite' }).catch(() => 'denied') !== 'granted') return;
+  try { await reopenHandle(h); } catch (e) { console.warn(e); showReopen().catch(() => {}); }
+}
 
 // Drop a folder, a .zip file or Markdown files anywhere on the page.
 // Files dropped on the editor are added to the wiki and linked from the page instead.
@@ -33307,7 +33365,13 @@ $('roNote').hidden = !!window.showDirectoryPicker;
 window.addEventListener('hashchange', onHash);
 setLang(uiLang);
 render();
-if (keeping) restoreKept().catch(fail);
+startup().catch(fail);
+async function startup() {
+  const url = new URLSearchParams(location.search).get('wiki');
+  if (url) return loadUrl(url);
+  if (keeping && await restoreKept()) return;
+  await autoReopen();
+}
 
 </script>
 </body>

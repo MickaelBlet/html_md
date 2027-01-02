@@ -12,7 +12,7 @@ Everything runs in the browser. Your files are never uploaded.
 
 Open <https://mickaelblet.github.io/html_md_wiki/> in a recent browser, or download `index.html` and double-click it. This single file contains everything (styles, scripts, libraries), so there is nothing to install and it works offline.
 
-Click **Open folder** and choose a folder of `.md` files, or drop it on the page (a `.zip` of the wiki works too). To try it, open [`docs/example-wiki`](docs/example-wiki).
+Click **Open folder** and choose a folder of `.md` files, or drop it on the page (a `.zip` of the wiki works too). To try it, open [`docs/example-wiki`](docs/example-wiki). Served over HTTP, the page can also open a wiki from its address: `index.html?wiki=my-wiki.zip` or `?wiki=my-wiki/`; `scripts/open.sh <folder|file.zip>` (Windows: `scripts\open.bat`) does it for a local folder.
 
 | Browser | Opening a folder | Saving |
 | --- | --- | --- |

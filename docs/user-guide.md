@@ -15,6 +15,16 @@ These choices are on the start screen, and in the **Open** menu of the top bar.
 
 The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherwise the first page in alphabetical order.
 
+### Open a wiki at launch
+
+- **Last folder or .zip**: in Chromium browsers, when the permission was kept (**Allow on every visit**), the last folder or `.zip` opens by itself when the page loads. Otherwise, click **Reopen**.
+- **From the address**, when the page is served over HTTP (not from a `file://` address): add `?wiki=` and the path or address of a `.zip` file or of a folder, relative to the page.
+  - `index.html?wiki=my-wiki.zip`
+  - `index.html?wiki=docs/my-wiki/`: the server must list the files of the folder (`python3 -m http.server`, nginx `autoindex`, Apache). For example, run `python3 -m http.server` in the folder that holds `index.html` and the wiki, then open `http://localhost:8000/index.html?wiki=my-wiki/`.
+  - A page can be given after it: `index.html?wiki=my-wiki/#/guide/setup.md`.
+  - The wiki is read once: use **Download .zip** to keep the changes.
+- **With the launcher**: `scripts/open.sh <folder|file.zip>` (Linux, macOS; needs Python 3) or `scripts\open.bat <folder|file.zip>` (Windows; or drop the folder on `open.bat`) serves the wiki and `index.html` on this computer only (`localhost`), then opens the page with `?wiki=` in the browser. Press Ctrl+C to stop. `index.html` is the one next to the script or in its parent folder; another one can be given as the second argument: `open.bat C:\Users\me\Downloads\MyWiki C:\Users\me\Documents\index.html`.
+
 ![Start screen](images/welcome.png)
 
 ## Navigate

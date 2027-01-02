@@ -10,6 +10,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 - Build: `scripts/build.sh` (Windows: `scripts\build.bat`) — regenerates the root `index.html` from `src/`. Run after every change in `src/`; never edit the root `index.html` by hand.
 - Run: open `index.html` (or `src/index.html` for unbundled dev) in a browser, then open `docs/example-wiki/`, which exercises every feature (includes, loops, missing pages, diagrams, maths, images).
+- Launch on a wiki: `scripts/open.sh <folder|file.zip>` (Python 3) / `scripts\open.bat` (PowerShell): serves the wiki and `index.html` on localhost, opens `index.html?wiki=…`. Keep both in sync.
 - Update a library: change its version in `tools/vendor.sh`, run it, update the versions in `README.md`.
 
 ## Build

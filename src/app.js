@@ -2900,6 +2900,52 @@ async function loadZip(blob, handle) {
   status(t('Pages: {n}', { n: pages().length }));
   idbSet('dir', handle).then(showReopen).catch(() => {});
 }
+// A wiki given by the page address (?wiki=…), when the page is served over HTTP: a .zip file,
+// or a folder whose server lists its files (python http.server, nginx autoindex, Apache).
+async function fetchOk(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(t('Could not read “{name}”.', { name: decodeURIComponent(url.pathname) }));
+  return r;
+}
+async function loadUrl(value) {
+  const url = new URL(value, location.href);
+  if (!/^https?:$/.test(url.protocol)) { status(t('Opening from the address needs the page to be served over HTTP.'), true); return; }
+  const last = p => decodeURIComponent(p.replace(/\/+$/, '').split('/').pop() || '');
+  if (/\.zip$/i.test(url.pathname)) {
+    const name = last(url.pathname);
+    status(t('Reading “{name}”…', { name }));
+    const blob = await (await fetchOk(url)).blob();
+    await loadZip(new File([blob], name, { type: 'application/zip' }));
+    return;
+  }
+  if (!url.pathname.endsWith('/')) url.pathname += '/';
+  url.search = url.hash = '';
+  const name = last(url.pathname) || url.host;
+  status(t('Reading “{name}”…', { name }));
+  const found = [], seen = new Set();
+  const walk = async (dir, depth) => {
+    const html = await (await fetchOk(dir)).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const u = new URL(a.getAttribute('href'), dir);
+      u.search = u.hash = '';
+      if (u.origin !== dir.origin || !u.pathname.startsWith(dir.pathname) || u.pathname === dir.pathname || seen.has(u.href)) continue;
+      seen.add(u.href);
+      const rel = u.pathname.slice(url.pathname.length).split('/').filter(Boolean).map(decodeURIComponent);
+      if (!rel.length || rel.some(s => s.startsWith('.') || SKIP.has(s))) continue;
+      if (u.pathname.endsWith('/')) { if (depth < 20) await walk(u, depth + 1); }
+      else if (found.length < 5000) found.push({ u, rel });
+    }
+  };
+  await walk(url, 0);
+  if (!found.some(x => MD.test(x.u.pathname))) { status(t('No Markdown file at this address.'), true); return; }
+  const list = await Promise.all(found.map(async ({ u, rel }) => {
+    const blob = await (await fetchOk(u)).blob();
+    return { path: rel.join('/'), file: new File([blob], rel.at(-1), { type: mimeOf(rel.at(-1)) || blob.type }) };
+  }));
+  await loadFiles(list, name);
+}
+
 async function openZip() {
   if (!confirmDiscard()) return;
   if (!window.showOpenFilePicker) { $('zipInput').click(); return; }
@@ -2938,13 +2984,22 @@ async function showReopen() {
     if (dir) $(id).lastChild.textContent = t('Reopen “{name}”', { name: dir.name });
   }
 }
+const reopenHandle = async h => h.kind === 'file' ? loadZip(await h.getFile(), h) : loadDir(h);
 $('reopen').onclick = async () => {
   try {
     const dir = await idbGet('dir');
     if (!dir || await dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
-    if (dir.kind === 'file') await loadZip(await dir.getFile(), dir); else await loadDir(dir);
+    await reopenHandle(dir);
   } catch (e) { fail(e); }
 };
+// At startup, the last folder or .zip opens by itself when the browser kept its permission
+// (Chromium: "Allow on every visit"); no prompt without a click.
+async function autoReopen() {
+  if (!window.showDirectoryPicker) return;
+  const h = await idbGet('dir').catch(() => null);
+  if (!h || await h.queryPermission({ mode: 'readwrite' }).catch(() => 'denied') !== 'granted') return;
+  try { await reopenHandle(h); } catch (e) { console.warn(e); showReopen().catch(() => {}); }
+}
 
 // Drop a folder, a .zip file or Markdown files anywhere on the page.
 // Files dropped on the editor are added to the wiki and linked from the page instead.
@@ -3800,4 +3855,10 @@ $('roNote').hidden = !!window.showDirectoryPicker;
 window.addEventListener('hashchange', onHash);
 setLang(uiLang);
 render();
-if (keeping) restoreKept().catch(fail);
+startup().catch(fail);
+async function startup() {
+  const url = new URLSearchParams(location.search).get('wiki');
+  if (url) return loadUrl(url);
+  if (keeping && await restoreKept()) return;
+  await autoReopen();
+}
