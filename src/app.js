@@ -1272,7 +1272,9 @@ function markBroken() {
 
 // The top page is rendered with an empty <i class="ln" data-line="n"> before each of its blocks (see markLines).
 // previewY gives the position in the preview of a source line, between the blocks around it.
-function previewY(line) {
+// If at is given, at.block is set to the block shown for that line (null at the end of a container),
+// at.first tells whether y is the top of that block, and at.start is the first source line of the block.
+function previewY(line, at) {
   const pane = $('viewPane'), page = $('page'), base = pane.getBoundingClientRect().top - pane.scrollTop;
   const marks = page.querySelectorAll('.ln'); // in document order, also inside raw HTML blocks (<center>...)
   if (!marks.length) return null;
@@ -1284,7 +1286,7 @@ function previewY(line) {
     for (let e = m; e.parentElement && e !== page; e = e.parentElement) {
       let n = e.nextElementSibling;
       while (n && (n.classList.contains('ln') || !shown(n))) n = n.nextElementSibling;
-      if (n) return n.getBoundingClientRect().top - base;
+      if (n) { if (at) at.block = n; return n.getBoundingClientRect().top - base; }
       if (e.parentElement !== page && shown(e.parentElement)) return e.parentElement.getBoundingClientRect().bottom - base;
     }
     return end();
@@ -1292,8 +1294,10 @@ function previewY(line) {
   let i = -1;
   for (let k = 0; k < marks.length && +marks[k].dataset.line <= line; k++) i = k;
   if (i < 0) return 0;
-  const l1 = +marks[i].dataset.line, y1 = y(marks[i]);
+  if (at) at.block = null;
+  const l1 = +marks[i].dataset.line, y1 = y(marks[i]), block = at?.block;
   const next = marks[i + 1], l2 = next ? +next.dataset.line : cm.lineCount(), y2 = next ? y(next) : end();
+  if (at) { at.block = block; at.first = line <= l1; at.start = l1; }
   return y1 + (y2 - y1) * Math.min(1, (line - l1) / Math.max(1, l2 - l1));
 }
 let followed = 0; // when followCursor last scrolled the preview
@@ -1318,11 +1322,45 @@ function followCursor() {
   lastSync = followCursor;
 }
 // A small mark in the left margin of the preview shows where the line of the cursor is.
+// Its height is one line of the block there (a heading's is taller than a paragraph's).
+function lineHeight(el) {
+  const s = getComputedStyle(el), lh = parseFloat(s.lineHeight);
+  return Number.isNaN(lh) ? parseFloat(s.fontSize) * 1.2 : lh; // line-height: normal
+}
 function placeCursorMark() {
-  const mark = $('cursorMark');
-  const y = editing && !document.body.classList.contains('preview') ? previewY(cm.getCursor('head').line) : null;
+  const mark = $('cursorMark'), at = {}, head = cm.getCursor('head');
+  const y = editing && !document.body.classList.contains('preview') ? previewY(head.line, at) : null;
   mark.hidden = y == null;
-  if (y != null) mark.style.top = y + 'px';
+  const cell = y != null && at.block?.tagName === 'TABLE' ? cursorCell(at.block, head.line - at.start, cm.getLine(head.line), head.ch) : null;
+  const old = $('page').querySelector('.cur-cell');
+  if (old !== cell) { old?.classList.remove('cur-cell'); cell?.classList.add('cur-cell'); }
+  if (y == null) return;
+  if (cell) { // the mark takes the height of the row
+    const r = cell.parentElement.getBoundingClientRect(), pane = $('viewPane');
+    mark.style.top = r.top - pane.getBoundingClientRect().top + pane.scrollTop + 'px';
+    mark.style.height = r.height + 'px';
+    return;
+  }
+  // Down to the first line of text of the block (lists, quotes, tables, code blocks...), past their padding.
+  let b = at.block, pad = 0;
+  while (b?.firstElementChild && !b.firstChild.nodeValue?.trim() && !getComputedStyle(b.firstElementChild).display.startsWith('inline')
+    && /^(UL|OL|DL|LI|BLOCKQUOTE|TABLE|THEAD|TBODY|TR|DETAILS|DIV|CENTER|FIGURE)$/.test(b.tagName)) {
+    pad += parseFloat(getComputedStyle(b).paddingTop) || 0;
+    b = b.firstElementChild;
+  }
+  if (b) pad += parseFloat(getComputedStyle(b).paddingTop) || 0;
+  let h = lineHeight(b ?? $('page'));
+  // An image, a diagram or display maths on the first line makes it taller: the mark takes its height.
+  if (b && at.first) {
+    const top = b.getBoundingClientRect().top + (parseFloat(getComputedStyle(b).paddingTop) || 0);
+    for (const m of b.querySelectorAll('img, svg:not(.i):not(svg svg), canvas, video, iframe, object, .katex-display')) {
+      const r = m.getBoundingClientRect();
+      if (r.top - top >= h) break; // on a later line
+      h = Math.max(h, r.bottom - top);
+    }
+  }
+  mark.style.top = y + (at.first ? pad : 0) + 'px';
+  mark.style.height = h + 'px';
 }
 // On the next frame: when the cursor was out of view, the editor has scrolled to it by then.
 let followFrame = 0;
@@ -1421,12 +1459,25 @@ function inlineMd(node, cell = false) {
   }
   return out;
 }
-// A table row with the content of cell col replaced by md (cells split on the | not escaped, as marked does).
-function cellLine(line, col, md) {
+// The cells of a table row: cell k is between the offsets bounds[k] and bounds[k + 1] (the | not escaped, as marked splits them).
+function cellBounds(line) {
   const pipes = [];
   for (let i = 0; i < line.length; i++) if (line[i] === '\\') i++; else if (line[i] === '|') pipes.push(i);
   const lead = /^\s*\|/.test(line), trail = pipes.length > +lead && pipes.at(-1) === line.trimEnd().length - 1;
-  const bounds = [lead ? pipes[0] : -1, ...pipes.slice(+lead, trail ? -1 : pipes.length), trail ? pipes.at(-1) : line.length];
+  return { trail, bounds: [lead ? pipes[0] : -1, ...pipes.slice(+lead, trail ? -1 : pipes.length), trail ? pipes.at(-1) : line.length] };
+}
+// The cell of the preview's table for the source row (0: header, 1: delimiter row, then the body rows) at offset ch of its line.
+function cursorCell(table, row, line, ch) {
+  const tr = row === 0 ? table.tHead?.rows[0] : row >= 2 ? table.tBodies[0]?.rows[row - 2] : null;
+  if (!tr) return null;
+  const { bounds } = cellBounds(line);
+  let col = 0;
+  while (col < bounds.length - 2 && ch > bounds[col + 1]) col++;
+  return tr.cells[Math.min(col, tr.cells.length - 1)] ?? null;
+}
+// A table row with the content of cell col replaced by md.
+function cellLine(line, col, md) {
+  const { trail, bounds } = cellBounds(line);
   if (col >= bounds.length - 1) { // the row has fewer cells than the header
     if (!md) return line;
     let l = line.trimEnd() + (trail ? '' : ' |');

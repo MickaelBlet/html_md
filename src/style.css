@@ -178,7 +178,7 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 :is(#source, #mmdSource) .cm-variable-2, :is(#source, #mmdSource) .cm-variable-3, :is(#source, #mmdSource) .cm-keyword { color: inherit; }
 #viewPane { position: relative; min-height: 0; overflow: auto; padding: 24px 32px 60px; }
 /* Line of the editor's cursor, in the left margin of the preview. */
-#cursorMark { position: absolute; left: 6px; width: 4px; height: 1.4em; margin-top: -.2em; border-radius: 2px;
+#cursorMark { position: absolute; left: 6px; width: 4px; height: 1.4em; border-radius: 2px;
   background: var(--accent); opacity: .7; pointer-events: none; }
 #cursorMark[hidden] { display: none; }
 #backlinks h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); margin: 0 0 8px; }
@@ -259,6 +259,8 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md center { display: block; margin: 0 0 1em; }
 .md th, .md td { padding: 6px 12px; border: 1px solid var(--line); }
 .md th { background: var(--code); }
+/* Cell of the editor's cursor. */
+.md :is(th, td).cur-cell { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .md mark { padding: 0 .15em; border-radius: 3px; color: inherit; background: #fff1a8; }
 :root[data-theme=dark] .md mark { background: #6b5a12; }
 .md dl { margin: 0 0 1em; }
