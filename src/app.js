@@ -24,6 +24,7 @@ const files = new Map();
 const dirs = new Map(); // folder path ('' = root) -> FileSystemDirectoryHandle, 'fs' only
 let current = null; // path of the page shown, which may not exist yet
 let editing = false;
+let pvEdit = null; // block of the preview being edited (see editablePreview)
 
 /* ---------- Helpers ---------- */
 
@@ -250,17 +251,42 @@ md.use({
     },
   },
 });
-// While markLines is set, an empty <i class="ln" data-line="n"> goes before each top-level block: n is its first source line.
-// The preview uses them to follow the editor (see previewY).
+// While markLines is set, an empty <i class="ln" data-line="n" data-end="e"> goes before each top-level block:
+// lines [n, e) are its source. The preview uses them to follow the editor (see previewY).
+// Paragraphs and headings that can be edited in the preview (see editablePreview) get data-edit, and their inline
+// tokens are wrapped: text in <span class="md-t">, links, images, maths... in <span class="md-atom">, with their source in data-md (URI-encoded).
 let markLines = false;
+const INLINE_ATOMS = new Set(['link', 'image', 'wiki', 'color', 'math', 'codespan', 'br', 'footnoteRef']);
+const htmlTok = text => ({ type: 'html', raw: '', text, block: false, inLink: false, inRawBlock: false });
+function wrapInline(tokens) {
+  const out = [];
+  for (const t of tokens) {
+    const cls = t.type === 'text' || t.type === 'escape' ? 'md-t' : INLINE_ATOMS.has(t.type) ? 'md-atom' : '';
+    if (cls) out.push(htmlTok(`<span class="${cls}" data-md="${encodeURIComponent(t.raw)}">`), t, htmlTok('</span>')); // encoded: DOMPurify trims attributes
+    else if ((t.type === 'strong' || t.type === 'em' || t.type === 'del') && wrapInline(t.tokens)) out.push(t);
+    else return false;
+  }
+  tokens.splice(0, tokens.length, ...out);
+  return true;
+}
+// Bold, italic and strikethrough keep their opening delimiter (** or __, * or _, ~~ or ~) for editing in the preview.
 md.use({
+  renderer: {
+    strong(tok) { return markLines ? `<strong data-d="${esc(tok.raw.slice(0, 2))}">${this.parser.parseInline(tok.tokens)}</strong>` : false; },
+    em(tok) { return markLines ? `<em data-d="${esc(tok.raw[0])}">${this.parser.parseInline(tok.tokens)}</em>` : false; },
+    del(tok) { return markLines ? `<del data-d="${esc(/^~+/.exec(tok.raw)[0])}">${this.parser.parseInline(tok.tokens)}</del>` : false; },
+  },
   hooks: {
     processAllTokens(tokens) {
       if (!markLines) return tokens;
       const out = [];
       let line = 0;
       for (const tok of tokens) {
-        if (tok.type !== 'footnotes' && tok.type !== 'space') out.push({ type: 'html', block: true, pre: false, raw: '', text: `<i class="ln" data-line="${line}"></i>` });
+        if (tok.type !== 'footnotes' && tok.type !== 'space') {
+          const end = line + tok.raw.replace(/\n+$/, '').split('\n').length;
+          const edit = (tok.type === 'paragraph' || tok.type === 'heading') && tok.tokens?.length && wrapInline(tok.tokens) ? ` data-edit="${tok.type[0]}"` : '';
+          out.push({ type: 'html', block: true, pre: false, raw: '', text: `<i class="ln" data-line="${line}" data-end="${end}"${edit}></i>` });
+        }
         out.push(tok);
         if (tok.type !== 'footnotes') line += tok.raw.split('\n').length - 1;
       }
@@ -581,6 +607,8 @@ function render() {
     finishPage();
     return;
   }
+  if (pvEdit) { commitPreview(); pvEdit = null; }
+  pvDirty = false;
   build = { top: current, count: 0 };
   const box = buildFile(current, [current + '#']);
   const seen = new Map();
@@ -593,6 +621,7 @@ function render() {
     h.id = id;
   }
   page.replaceChildren(...box.childNodes);
+  editablePreview();
   enrich(page);
   document.title = titleOf(current) + ' – ' + wiki.name;
   finishPage();
@@ -943,6 +972,8 @@ function setEditing(on, quiet = false) {
   $('tabPreview').setAttribute('aria-selected', 'false');
   $('edit').querySelector('use').setAttribute('href', editing ? '#i-eye' : '#i-edit');
   $('edit').lastChild.textContent = editing ? t('View') : t('Edit');
+  if (!editing && pvEdit) { commitPreview(); pvEdit = null; if (pvDirty) render(); }
+  editablePreview();
   if (editing) {
     const text = files.get(current).text;
     let d = docs.get(current);
@@ -975,6 +1006,7 @@ cm.on('changes', () => {
   e.text = v;
   changed(e.path);
   clearTimeout(previewTimer);
+  if (pvEdit) return; // rendered when the focus leaves the preview
   previewTimer = setTimeout(() => {
     const pane = $('viewPane'), top = pane.scrollTop;
     render();
@@ -1074,7 +1106,7 @@ function previewY(line) {
 let followed = { line: -1, at: 0 };
 // Scrolls the preview so that the line of the cursor is level with the cursor.
 function followCursor(force = false) {
-  if (!editing || layout.nofollow || document.body.classList.contains('preview')) return;
+  if (!editing || pvEdit || layout.nofollow || document.body.classList.contains('preview')) return;
   const head = cm.getCursor('head');
   if (!force && head.line === followed.line) return;
   const y = previewY(head.line);
@@ -1086,7 +1118,7 @@ function followCursor(force = false) {
 cm.on('cursorActivity', () => followCursor());
 // Scrolling the editor scrolls the preview to the same place (unless the scroll comes from moving the cursor).
 cm.on('scroll', () => {
-  if (!editing || Date.now() - followed.at < 200) return;
+  if (!editing || pvEdit || Date.now() - followed.at < 200) return;
   const top = cm.getScrollInfo().top, l = cm.lineAtHeight(top, 'local');
   const h0 = cm.heightAtLine(l, 'local'), h1 = l + 1 < cm.lineCount() ? cm.heightAtLine(l + 1, 'local') : h0 + 1;
   const y = previewY(l + Math.max(0, Math.min(1, (top - h0) / Math.max(1, h1 - h0))));
@@ -1094,6 +1126,130 @@ cm.on('scroll', () => {
   const pane = $('viewPane');
   pane.scrollTop = y - (cm.getScrollerElement().getBoundingClientRect().top - pane.getBoundingClientRect().top);
 });
+
+/* ---------- Editor: editable preview ---------- */
+
+// While editing, paragraphs and headings of the top page can be typed in the preview (blocks marked data-edit, see markLines).
+// Each change is written back to the source lines of the block; the preview is rendered again when the focus leaves it.
+const PLAIN_ONLY = (() => { try { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only'; } catch { return false; } })();
+const pvText = new WeakMap(); // .md-t span -> its text as rendered
+let pvTimer = 0, pvDirty = false;
+function editableBlock(mark) {
+  const b = mark.nextElementSibling;
+  return b && !b.classList.contains('ln') && (mark.dataset.edit === 'p' ? b.tagName === 'P' : isHeading(b)) ? b : null;
+}
+function editablePreview() {
+  for (const mark of $('page').querySelectorAll(':scope > .ln[data-edit]')) {
+    const b = editableBlock(mark);
+    if (!b) continue;
+    if (!editing) { for (const e of [b, ...b.querySelectorAll('.md-atom')]) e.removeAttribute('contenteditable'); continue; }
+    b.contentEditable = PLAIN_ONLY ? 'plaintext-only' : 'true';
+    b.spellcheck = true;
+    for (const a of b.querySelectorAll('.md-atom')) a.contentEditable = 'false';
+    for (const t of b.querySelectorAll('.md-t')) pvText.set(t, t.textContent);
+  }
+}
+// Escapes the Markdown characters of text typed in the preview.
+function escapeMd(s) {
+  const word = c => /[\p{L}\p{N}]/u.test(c || '');
+  return s.replace(/\u00a0/g, ' ').replace(/[\\`*[\]$~_<&]/g, (c, i) =>
+    c === '_' ? (word(s[i - 1]) && word(s[i + 1]) ? c : '\\' + c)
+      : c === '<' ? (/[a-z/!?]/i.test(s[i + 1] || '') ? '\\' + c : c)
+        : c === '&' ? (/^&#?\w+;/.test(s.slice(i)) ? '&amp;' : c) : '\\' + c);
+}
+// Markdown of the inline content of a block edited in the preview.
+function inlineMd(node) {
+  let out = '';
+  for (const n of node.childNodes) {
+    if (n.nodeType === 3) out += escapeMd(n.data);
+    else if (n.nodeType !== 1 || n.tagName === 'BR') continue;
+    else if (n.classList.contains('md-atom')) out += decodeURIComponent(n.dataset.md);
+    else if (n.classList.contains('md-t')) out += pvText.get(n) === n.textContent ? decodeURIComponent(n.dataset.md) : escapeMd(n.textContent);
+    else if (n.dataset.d) { const inner = inlineMd(n); if (inner) out += n.dataset.d + inner + n.dataset.d; }
+    else out += inlineMd(n);
+  }
+  return out;
+}
+// Block markers at the start of a line would change the kind of block: they are escaped.
+const escapeStart = s => s.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2').replace(/^(#{1,6}(?=\s|$)|>|[-+](?=\s|$)|=+\s*$)/, '\\$1');
+// The source lines of a block: what goes before and after its inline content.
+function blockFrame(mark, start, end) {
+  const first = cm.getLine(start);
+  if (mark.dataset.edit === 'p') return { pre: /^ */.exec(first)[0], post: '' };
+  const atx = /^ {0,3}#{1,6}(?=[ \t]|$)[ \t]*/.exec(first);
+  if (!atx) return { pre: /^ */.exec(first)[0], post: '\n' + cm.getLine(end - 1) }; // setext: underline kept
+  const rest = first.slice(atx[0].length), close = /(^|[ \t]+)#+[ \t]*$|[ \t]*$/.exec(rest);
+  return { pre: atx[0], post: close[0] };
+}
+function commitPreview() {
+  clearTimeout(pvTimer);
+  const s = pvEdit;
+  if (!s || cm.getDoc() !== s.doc || s.end > cm.lineCount()) return;
+  const from = { line: s.start, ch: 0 }, to = { line: s.end - 1, ch: cm.getLine(s.end - 1).length };
+  const old = cm.getRange(from, to), ol = old.split('\n');
+  const nl = (s.pre + escapeStart(inlineMd(s.el)) + s.post).split('\n');
+  // marked drops the indentation of the following lines: it is put back while the lines stay the same
+  if (nl.length === ol.length) for (let i = 1; i < nl.length; i++) nl[i] = /^[ \t]*/.exec(ol[i])[0] + nl[i].replace(/^[ \t]+/, '');
+  const text = nl.join('\n');
+  if (old === text) return;
+  let a = 0, b = 0;
+  while (a < old.length && a < text.length && old[a] === text[a]) a++;
+  while (b < old.length - a && b < text.length - a && old[old.length - 1 - b] === text[text.length - 1 - b]) b++;
+  const base = cm.indexFromPos(from), ins = text.slice(a, text.length - b);
+  cm.operation(() => {
+    cm.replaceRange(ins, cm.posFromIndex(base + a), cm.posFromIndex(base + old.length - b), '+preview');
+    cm.setCursor(cm.posFromIndex(base + a + ins.length));
+  });
+  // The markers of the blocks below follow the new line count, so that they stay right until the next render.
+  const end = s.start + text.split('\n').length, d = end - s.end;
+  s.mark.dataset.end = s.end = end;
+  if (d) for (let m = s.mark.nextElementSibling; m; m = m.nextElementSibling) {
+    if (!m.classList.contains('ln')) continue;
+    m.dataset.line = +m.dataset.line + d;
+    m.dataset.end = +m.dataset.end + d;
+  }
+  pvDirty = true;
+}
+const pvBlock = n => n?.closest?.('#page > [contenteditable]:not([contenteditable=false])');
+$('page').addEventListener('focusin', e => {
+  const el = pvBlock(e.target);
+  if (!el || !editing || el === pvEdit?.el) return;
+  const mark = el.previousElementSibling, start = +mark.dataset.line, end = +mark.dataset.end;
+  if (end > cm.lineCount()) return;
+  pvEdit = { el, mark, doc: cm.getDoc(), start, end, ...blockFrame(mark, start, end) };
+  cm.setCursor({ line: start, ch: 0 });
+});
+$('page').addEventListener('focusout', e => {
+  if (!pvEdit || pvEdit.el !== e.target) return;
+  commitPreview();
+  pvEdit = null;
+  if (pvBlock(e.relatedTarget) || !pvDirty) return; // focus to another block: render later
+  pvDirty = false;
+  const pane = $('viewPane'), top = pane.scrollTop;
+  render();
+  pane.scrollTop = top;
+});
+$('page').addEventListener('input', e => {
+  if (pvEdit?.el !== e.target) return;
+  clearTimeout(pvTimer);
+  pvTimer = setTimeout(commitPreview, 300);
+});
+$('page').addEventListener('beforeinput', e => {
+  if (!pvBlock(e.target)) return;
+  if (/^(insertParagraph|insertLineBreak|format|insertFromDrop|insertLink)/.test(e.inputType)) e.preventDefault();
+});
+$('page').addEventListener('keydown', e => {
+  if (!pvBlock(e.target)) return;
+  if (e.key === 'Enter') e.preventDefault();
+  else if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); }
+  else if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) e.preventDefault();
+});
+$('page').addEventListener('paste', e => {
+  if (!pvBlock(e.target)) return;
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData?.getData('text/plain') ?? '').replace(/\s*[\r\n]+\s*/g, ' '));
+});
+$('page').addEventListener('drop', e => { if (pvBlock(e.target)) e.preventDefault(); });
 
 // Replaces [start, end) with text as one undo step, then selects [selStart, selEnd).
 function replaceRange(start, end, text, selStart, selEnd) {
