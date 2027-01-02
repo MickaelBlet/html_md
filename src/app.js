@@ -297,14 +297,16 @@ md.use({
         return `<dl>\n${tok.items.map(it => `<dt>${this.parser.parseInline(it.term)}</dt>\n${it.defs.map(d => `<dd>${this.parser.parseInline(d)}</dd>\n`).join('')}`).join('')}</dl>\n`;
       },
     },
-    { // $...$, not followed by a digit, so that prices are left alone.
+    { // $$...$$ inside a line (display); $...$, not followed by a digit, so that prices are left alone.
       name: 'math', level: 'inline',
       start(src) { const i = src.indexOf('$'); return i < 0 ? undefined : i; },
       tokenizer(src) {
-        const m = /^\$(?!\s)((?:\\[\s\S]|[^\\$\n])+?)(?<!\s)\$(?!\d)/.exec(src);
+        let m = /^\$\$((?:\\[\s\S]|[^\\$])+?)\$\$/.exec(src);
+        if (m) return { type: 'math', raw: m[0], tex: m[1].trim(), display: true };
+        m = /^\$(?!\s)((?:\\[\s\S]|[^\\$\n])+?)(?<!\s)\$(?!\d)/.exec(src);
         if (m) return { type: 'math', raw: m[0], tex: m[1] };
       },
-      renderer: tok => `<span class="math-ph" data-tex="${esc(tok.tex)}"></span>`,
+      renderer: tok => `<span class="math-ph"${tok.display ? ' data-display' : ''} data-tex="${esc(tok.tex)}"></span>`,
     },
   ],
   renderer: {
@@ -518,7 +520,7 @@ function fixLinks(box, from) {
 // After insertion: maths, code colouring, diagrams.
 function enrich(root) {
   for (const e of root.querySelectorAll('.math-ph')) {
-    try { katex.render(e.dataset.tex, e, { displayMode: e.tagName === 'DIV', throwOnError: false }); }
+    try { katex.render(e.dataset.tex, e, { displayMode: e.tagName === 'DIV' || 'display' in e.dataset, throwOnError: false }); }
     catch (err) { e.className = 'render-error'; e.textContent = err.message; }
   }
   for (const c of root.querySelectorAll('pre > code[class*="language-"]')) {
