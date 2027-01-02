@@ -53,8 +53,11 @@ On a phone, the page list opens as a drawer from the ☰ button.
 | `[[Page#Heading]]` | A heading of that page. |
 | `[Label](../other/page.md#heading)` | A standard Markdown link, relative to the current page. |
 | `[Label](https://example.com)` | A web page, in a new tab. |
+| `[Label](files/script.py)`, `[Label](LICENSE)` | Another file of the wiki, opened in the wiki (see below). |
 
 A link to a page that does not exist is shown in red. Following it shows **Create this page**.
+
+A file that is not a page opens in the wiki: an image or a diagram is shown, a text file (code, `.txt`, `.json`, `LICENSE`...) is shown as text, coloured by its extension. Any other file can be shown as text with **Open as text** (an image or a diagram too: **Show the file** goes back); **Download this file** downloads it.
 
 ## Include a page
 

@@ -514,7 +514,8 @@ function fixLinks(box, from) {
     if (!target && a.dataset.wiki == null) { a.href = route(build.top, anchor); continue; }
     const wikiLink = a.dataset.wiki != null;
     if (wikiLink || MD.test(target) || !/\.[a-z0-9]{1,5}$/i.test(baseName(target))) {
-      const p = target ? resolvePage(target, from) : from;
+      // A link without extension may name a file that is not a page (LICENSE, Makefile...).
+      const p = target ? resolvePage(target, from) ?? (wikiLink ? null : resolveFile(target, from)) : from;
       if (p) { a.href = route(p, wikiLink && anchor ? slug(anchor) : anchor); a.dataset.page = p; }
       else {
         const np = newPathFor(target, from);
@@ -523,7 +524,7 @@ function fixLinks(box, from) {
       }
     } else {
       const p = resolveFile(target, from);
-      if (p) { a.href = fileUrl(p); a.target = '_blank'; a.download = baseName(p); }
+      if (p) { a.href = route(p); a.dataset.page = p; }
       else { a.classList.add('broken'); a.title = t('File not found: {path}', { path: target }); a.removeAttribute('href'); }
     }
   }
@@ -691,19 +692,9 @@ function render() {
     return;
   }
   if (!entry || entry.text == null) {
-    if (entry && DIO.test(current)) {
-      page.replaceChildren(el('h1', {}, baseName(current)), drawioPh(current),
-        el('p', {}, el('a', { href: fileUrl(current), download: baseName(current) }, t('Download this file'))));
-      document.title = baseName(current) + ' – ' + wiki.name;
-      enrich(page);
-      finishPage();
-      return;
-    }
-    page.replaceChildren(el('h1', {}, entry ? baseName(current) : pageName(current)),
-      entry && IMG.test(current) ? el('p', {}, el('img', { src: fileUrl(current), alt: baseName(current) }))
-        : el('p', { className: 'hint' }, entry ? t('This file is not a Markdown page.') : t('This page does not exist yet.')),
-      entry ? el('a', { href: fileUrl(current), download: baseName(current) }, t('Download this file'))
-        : el('button', { className: 'primary', onclick: () => createPage(current) }, t('Create this page')));
+    if (entry) renderFile(page, current, entry);
+    else page.replaceChildren(el('h1', {}, pageName(current)), el('p', { className: 'hint' }, t('This page does not exist yet.')),
+      el('button', { className: 'primary', onclick: () => createPage(current) }, t('Create this page')));
     setTitle();
     finishPage();
     return;
@@ -727,6 +718,42 @@ function render() {
   setTitle();
   finishPage();
   placeCursorMark();
+}
+// A file of the wiki that is not a Markdown page: an image or a diagram is shown, a text file (no NUL byte, valid UTF-8)
+// as code; any other file can be opened as text on demand (asText).
+const asText = new Set();
+const fileText = new WeakMap(); // File -> promise of { text, binary }, read once
+function readText(file) {
+  if (!fileText.has(file)) fileText.set(file, file.slice(0, 8192).arrayBuffer().then(async head => {
+    const b = new Uint8Array(head);
+    let binary = b.includes(0);
+    if (!binary) try { new TextDecoder('utf-8', { fatal: true }).decode(b, { stream: true }); } catch { binary = true; }
+    return { text: await file.text(), binary };
+  }));
+  return fileText.get(file);
+}
+function renderFile(page, path, entry) {
+  const visual = IMG.test(path) || DIO.test(path), forced = asText.has(path);
+  const toggle = el('button', { type: 'button', onclick: () => { forced ? asText.delete(path) : asText.add(path); render(); } },
+    forced ? t('Show the file') : t('Open as text'));
+  const bar = el('p', { className: 'file-bar' }, el('a', { href: fileUrl(path), download: baseName(path) }, t('Download this file')), ' ', toggle);
+  page.replaceChildren(el('h1', {}, baseName(path)), bar);
+  if (visual && !forced) {
+    if (DIO.test(path)) { bar.before(drawioPh(path)); enrich(page); }
+    else bar.before(el('p', {}, el('img', { src: fileUrl(path), alt: baseName(path) })));
+    return;
+  }
+  const hint = el('p', { className: 'hint' }, t('Loading…'));
+  page.append(hint);
+  readText(entry.file).then(({ text, binary }) => {
+    if (current !== path || !hint.isConnected) return;
+    if (binary && !forced) { hint.textContent = t('This file is not a Markdown page.'); return; }
+    toggle.hidden = !visual && !binary;
+    const code = el('code', {}, text);
+    const lang = /\.([^./]+)$/.exec(path)?.[1].toLowerCase();
+    if (lang && hljs.getLanguage(lang) && text.length < 500000) { code.className = 'language-' + lang; hljs.highlightElement(code); }
+    hint.replaceWith(el('pre', { className: 'file-text' }, code));
+  }, fail);
 }
 // Title of the browser tab: the page's title, or its file name with the .md extension if the setting asks for it.
 function setTitle() {
