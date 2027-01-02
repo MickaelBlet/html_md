@@ -44,6 +44,8 @@ function safeDecode(s) { try { return decodeURIComponent(s); } catch { return s;
 function dirOf(p) { const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
 function baseName(p) { return p.slice(p.lastIndexOf('/') + 1); }
 function pageName(p) { return baseName(p).replace(MD, ''); }
+// Name of a page in the page list and the breadcrumbs: with its .md extension if the setting asks for it.
+const shownName = p => document.body.classList.contains('ext') ? baseName(p) : pageName(p);
 // Resolves rel against the folder dir; a leading '/' means the wiki root.
 function joinPath(dir, rel) {
   const out = rel.startsWith('/') || !dir ? [] : dir.split('/');
@@ -603,7 +605,7 @@ function render() {
         : el('p', { className: 'hint' }, entry ? t('This file is not a Markdown page.') : t('This page does not exist yet.')),
       entry ? el('a', { href: fileUrl(current), download: baseName(current) }, t('Download this file'))
         : el('button', { className: 'primary', onclick: () => createPage(current) }, t('Create this page')));
-    document.title = (entry ? baseName(current) : pageName(current)) + ' – ' + wiki.name;
+    setTitle();
     finishPage();
     return;
   }
@@ -623,8 +625,14 @@ function render() {
   page.replaceChildren(...box.childNodes);
   editablePreview();
   enrich(page);
-  document.title = titleOf(current) + ' – ' + wiki.name;
+  setTitle();
   finishPage();
+}
+// Title of the browser tab: the page's title, or its file name with the .md extension if the setting asks for it.
+function setTitle() {
+  if (!wiki || !current) return;
+  const e = files.get(current);
+  document.title = (e?.text != null ? (document.body.classList.contains('ext') ? baseName(current) : titleOf(current)) : e ? baseName(current) : shownName(current)) + ' – ' + wiki.name;
 }
 function finishPage() {
   renderHeads();
@@ -640,7 +648,7 @@ function renderCrumbs() {
     const last = i === parts.length - 1;
     const index = last ? null : resolvePage(parts.slice(0, i + 1).join('/') + '/', '');
     ol.append(el('li', {}, index && index.startsWith(parts.slice(0, i + 1).join('/') + '/')
-      ? el('a', { href: route(index) }, part) : last ? part.replace(MD, '') + (isDirty(files.get(current) ?? {}) ? ' ●' : '') : part));
+      ? el('a', { href: route(index) }, part) : last ? shownName(current) + (isDirty(files.get(current) ?? {}) ? ' ●' : '') : part));
   });
 }
 
@@ -758,12 +766,12 @@ function renderTree() {
       ul.append(li);
     }
     for (const p of node.pages.sort((a, b) => first(a) - first(b) || collator.compare(a, b))) {
-      const md = MD.test(p), a = el('a', { href: route(p), dataset: { path: p }, title: p }, md ? pageName(p) : baseName(p));
+      const md = MD.test(p), a = el('a', { href: route(p), dataset: { path: p }, title: p }, shownName(p));
       a.insertAdjacentHTML('afterbegin', ICON(md ? 'i-page' : IMG.test(p) || DIO.test(p) ? 'i-image' : 'i-file'));
       if (!md) a.classList.add('file');
       if (p === current) a.setAttribute('aria-current', 'page');
       if (isDirty(files.get(p))) a.classList.add('dirty');
-      ul.append(el('li', { role: 'treeitem' }, md ? el('div', { className: 'tree-row' }, a, treeAct(t('Rename or move'), { renamePage: p })) : a));
+      ul.append(el('li', { role: 'treeitem' }, el('div', { className: 'tree-row' }, a, treeAct(t('Rename or move'), { renamePage: p }))));
     }
     return ul;
   };
@@ -793,22 +801,25 @@ $('side').addEventListener('click', e => {
 $('filter').addEventListener('input', renderTree);
 $('side').addEventListener('keydown', e => {
   const a = e.key === 'F2' && e.target.closest?.('#tree a[data-path]');
-  if (a && MD.test(a.dataset.path)) { e.preventDefault(); editTreeName(a.dataset.path); }
+  if (a) { e.preventDefault(); editTreeName(a.dataset.path); }
 });
-// Renaming a page in the list: its name is typed in place of its entry (a / moves it, relative to its folder).
+// Renaming a page or a file in the list: its name is typed in place of its entry (a / moves it, relative to its folder).
 function editTreeName(p) {
   const a = document.querySelector(`#tree a[data-path="${CSS.escape(p)}"]`);
   if (!a || !wiki) return;
-  const input = el('input', { type: 'text', className: 'tree-edit', value: pageName(p), spellcheck: false,
-    'aria-label': t('New name or location of the page:') });
+  const md = MD.test(p);
+  const input = el('input', { type: 'text', className: 'tree-edit', value: shownName(p), spellcheck: false,
+    'aria-label': md ? t('New name or location of the page:') : t('New name or location of the file:') });
   let done = false;
   const end = ok => {
     if (done) return;
     done = true;
     const v = input.value.trim().replace(/\\/g, '/');
     let np = v && joinPath(dirOf(p), v);
-    if (np && !MD.test(np)) np += '.md';
     if (!ok || !np || np === p) { renderTree(); focusTree(p); return; }
+    if (!md) { tryRenameFile(p, np).then(() => { if (files.has(p)) renderTree(); focusTree(files.has(p) ? p : withExt(p, np)); }); return; }
+    if (!MD.test(np)) np += '.md';
+    if (np === p) { renderTree(); focusTree(p); return; }
     renamePage(p, np).then(() => focusTree(files.has(np) ? np : p), fail);
   };
   input.addEventListener('keydown', e => {
@@ -2897,12 +2908,20 @@ function refChanges(old, np) {
 const pageList = list => list.sort(collator.compare).slice(0, 12).map(p => '• ' + p).join('\n') + (list.length > 12 ? '\n…' : '');
 
 function askRenameFile(path) {
-  let p = prompt(t('New name or location of the file:'), path);
+  const p = prompt(t('New name or location of the file:'), path);
   if (p == null || !p.trim()) return;
-  p = joinPath('', p.trim().replace(/\\/g, '/'));
+  tryRenameFile(path, joinPath('', p.trim().replace(/\\/g, '/')));
+}
+// New path p of the file path: its extension is kept when left out.
+function withExt(path, p) {
   const ext = /\.[^./]+$/.exec(path)?.[0] ?? '';
-  if (!p || p === path) return;
-  if (ext && !/\.[^./]+$/.test(baseName(p))) p += ext; // the extension is kept when left out
+  return ext && !/\.[^./]+$/.test(baseName(p)) ? p + ext : p;
+}
+// Renames the file path to p, once the pages whose links change are confirmed.
+async function tryRenameFile(path, p) {
+  if (!p) return;
+  p = withExt(path, p);
+  if (p === path) return;
   if (files.has(p)) { status(t('A file with this name already exists.'), true); return; }
   const updated = [...linkEdits(path, p).keys()], moved = refChanges(path, p);
   if (updated.length || moved.length) {
@@ -2911,7 +2930,7 @@ function askRenameFile(path) {
     if (moved.length) msg += '\n\n' + t('Links that will point to another file or break, in these pages:') + '\n' + pageList(moved);
     if (!confirm(msg)) return;
   }
-  renameFile(path, p).catch(fail);
+  await renameFile(path, p).catch(fail);
 }
 async function renameFile(old, np) {
   const e = files.get(old);
@@ -3250,6 +3269,8 @@ function applyLayout() {
   $('follow').checked = !layout.nofollow;
   document.body.classList.toggle('swap', !!layout.swap);
   $('swap').checked = !!layout.swap;
+  document.body.classList.toggle('ext', !!layout.ext);
+  $('ext').checked = !!layout.ext;
   $('menu').setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('drawer') : !layout.noside));
 }
 const SPLITS = {
@@ -3300,7 +3321,8 @@ narrow.addEventListener('change', applyLayout);
 $('wide').onchange = () => { layout.wide = $('wide').checked; applyLayout(); saveLayout(); };
 $('follow').onchange = () => { layout.nofollow = !$('follow').checked; applyLayout(); saveLayout(); followCursor(true); };
 $('swap').onchange = () => { layout.swap = $('swap').checked; applyLayout(); saveLayout(); };
-$('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); };
+$('ext').onchange = () => { layout.ext = $('ext').checked; applyLayout(); saveLayout(); renderTree(); renderCrumbs(); setTitle(); };
+$('layoutReset').onclick = () => { layout = {}; applyLayout(); saveLayout(); renderTree(); renderCrumbs(); setTitle(); };
 applyLayout();
 
 /* ---------- Settings ---------- */
