@@ -59,6 +59,8 @@ A link to a page that does not exist is shown in red. Following it shows **Creat
 
 A file that is not a page opens in the wiki: an image or a diagram is shown, a text file (code, `.txt`, `.json`, `LICENSE`...) is shown as text, coloured by its extension. Any other file can be shown as text with **Open as text** (an image or a diagram too: **Show the file** goes back); **Download this file** downloads it.
 
+![A text file opened in the wiki](images/file.png)
+
 ## Include a page
 
 Write `![[page.md]]` alone on a line to show that page here, as a section. See [Include syntax](include-syntax.md) for all forms and rules.

@@ -83,3 +83,7 @@ Include
 ![Logo](../images/logo.svg)
 
 ![[logo.svg|64]]
+
+## Files
+
+A link to a file that is not a page opens it in the wiki, as text: [hello.py](../files/hello.py).
