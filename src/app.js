@@ -1225,6 +1225,9 @@ new ResizeObserver(() => {
 // Each change is written back to the source lines of the block; the preview is rendered again when the focus leaves it.
 const PLAIN_ONLY = (() => { try { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only'; } catch { return false; } })();
 const pvText = new WeakMap(); // .md-t span -> its text as rendered
+// Plain-text editing keeps line breaks (Chromium forces white-space: pre-wrap), so the soft breaks of a .md-t span are
+// shown as spaces; pvSrc keeps its text with them, to put them back in the source (see withBreaks).
+const pvSrc = new WeakMap();
 let pvTimer = 0, pvDirty = false;
 function editableBlock(mark) {
   const b = mark.nextElementSibling;
@@ -1242,7 +1245,10 @@ function editablePreview() {
       b.contentEditable = PLAIN_ONLY ? 'plaintext-only' : 'true';
       b.spellcheck = mark.dataset.edit !== 'c';
       for (const a of b.querySelectorAll('.md-atom')) a.contentEditable = 'false';
-      for (const t of b.querySelectorAll('.md-t')) pvText.set(t, t.textContent);
+      for (const t of b.querySelectorAll('.md-t')) {
+        if (!pvSrc.has(t)) { pvSrc.set(t, t.textContent); t.textContent = t.textContent.replace(/\n/g, ' '); }
+        pvText.set(t, t.textContent);
+      }
     }
   }
 }
@@ -1254,6 +1260,18 @@ function escapeMd(s) {
       : c === '<' ? (/[a-z/!?]/i.test(s[i + 1] || '') ? '\\' + c : c)
         : c === '&' ? (/^&#?\w+;/.test(s.slice(i)) ? '&amp;' : c) : '\\' + c);
 }
+// The text cur typed over src (a .md-t span, see pvSrc), with the soft breaks of src back in the parts left unchanged.
+function withBreaks(src, cur) {
+  if (!src?.includes('\n')) return cur;
+  const same = (s, c) => s === c || s === '\n' && (c === ' ' || c === '\u00a0');
+  let a = 0, z = 0;
+  while (a < src.length && a < cur.length && same(src[a], cur[a])) a++;
+  while (z < src.length - a && z < cur.length - a && same(src[src.length - 1 - z], cur[cur.length - 1 - z])) z++;
+  const out = cur.split(''); // UTF-16 units, as the indices above
+  for (let i = 0; i < a; i++) if (src[i] === '\n') out[i] = '\n';
+  for (let i = 1; i <= z; i++) if (src[src.length - i] === '\n') out[cur.length - i] = '\n';
+  return out.join('');
+}
 // Markdown of the inline content of a block edited in the preview.
 // In a table cell (cell set), every | is escaped: marked has already unescaped those of the source.
 function inlineMd(node, cell = false) {
@@ -1263,7 +1281,7 @@ function inlineMd(node, cell = false) {
     if (n.nodeType === 3) out += p(escapeMd(n.data));
     else if (n.nodeType !== 1 || n.tagName === 'BR') continue;
     else if (n.classList.contains('md-atom')) out += p(decodeURIComponent(n.dataset.md));
-    else if (n.classList.contains('md-t')) out += p(pvText.get(n) === n.textContent ? decodeURIComponent(n.dataset.md) : escapeMd(n.textContent));
+    else if (n.classList.contains('md-t')) out += p(pvText.get(n) === n.textContent ? decodeURIComponent(n.dataset.md) : escapeMd(withBreaks(pvSrc.get(n), n.textContent)));
     else if (n.dataset.d) { const inner = inlineMd(n, cell); if (inner) out += n.dataset.d + inner + n.dataset.d; }
     else out += inlineMd(n, cell);
   }
