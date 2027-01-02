@@ -19,7 +19,7 @@ The first page shown is `README.md`, `index.md` or `Home.md` at the root, otherw
 
 ## Navigate
 
-- The left panel lists the folders and pages; type in **Filter pages** to narrow it. Under the current page, its headings (included pages' headings too) link to each section; the section being read is highlighted. The ☰ button hides or shows the panel (on a phone, opens it).
+- The left panel lists the folders and pages; type in **Filter pages** to narrow it. Under the current page, its headings (included pages' headings too) link to each section; the section being read is highlighted. While editing, a click on a heading also puts the editor cursor on its line (on the include line for a heading of an included page), and the section highlighted is the one of the cursor. The ☰ button hides or shows the panel (on a phone, opens it).
 - The location bar shows the current page; the browser's back and forward buttons work.
 - **Linked from** (bottom) lists the pages that link to, or include, the current page.
 - **Search** (Ctrl+K) looks in the names and the text of every page. Use ↑ ↓ and Enter.

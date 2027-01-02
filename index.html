@@ -30276,15 +30276,43 @@ function renderSideHeads() {
   document.querySelector('#tree ul.heads')?.remove();
   const a = document.querySelector('#tree a[aria-current=page]');
   if (a && sideHeads.length) a.closest('li').append(el('ul', { className: 'heads', ariaLabel: t('On this page') },
-    ...sideHeads.map(h => el('li', { className: 'l' + h.level }, el('a', { href: route(current, h.id), dataset: { id: h.id } }, h.text)))));
+    ...sideHeads.map(h => el('li', { className: 'l' + h.level }, el('a', { href: route(current, h.id), dataset: { id: h.id }, onclick: () => cursorToHead(h.id) }, h.text)))));
   markHeads();
 }
+// Source line of a heading of the preview: the line of the include for a heading of an included page.
+function headLine(id) {
+  for (let e = document.getElementById(id); e && e.id !== 'page'; e = e.parentElement) {
+    const m = e.previousElementSibling;
+    if (m?.classList.contains('ln')) return Math.min(+m.dataset.line, cm.lineCount() - 1);
+  }
+  return -1;
+}
+// In the editor, a click on a heading of the page list puts the cursor on its source line.
+function cursorToHead(id) {
+  if (!editing) return;
+  const line = headLine(id);
+  if (line < 0) return;
+  cm.setCursor(line, 0);
+  cm.scrollTo(null, cm.heightAtLine(line, 'local'));
+}
+// Highlights the section being read: in the editor, the one of the cursor line; otherwise the one at the top of the preview.
 function markHeads() {
-  const top = $('viewPane').getBoundingClientRect().top;
   let active = '';
-  for (const { id } of sideHeads) {
-    const h = document.getElementById(id);
-    if (h && h.getBoundingClientRect().top - top < 40) active = id;
+  if (editing && !document.body.classList.contains('preview')) {
+    const cur = cm.getCursor('head').line;
+    let last = -1;
+    for (const { id } of sideHeads) {
+      const l = headLine(id);
+      if (l < 0 || l > cur) continue;
+      if (l !== last) active = id; // the headings of one include share its line: the first one is kept
+      last = l;
+    }
+  } else {
+    const top = $('viewPane').getBoundingClientRect().top;
+    for (const { id } of sideHeads) {
+      const h = document.getElementById(id);
+      if (h && h.getBoundingClientRect().top - top < 40) active = id;
+    }
   }
   for (const a of document.querySelectorAll('#tree .heads a')) a.classList.toggle('active', a.dataset.id === active);
 }
@@ -30637,6 +30665,7 @@ function setEditing(on, quiet = false) {
     markBroken();
     if (!quiet) cm.focus();
   }
+  markHeads();
 }
 $('edit').onclick = () => setEditing(!editing);
 $('tabWrite').onclick = $('tabPreview').onclick = e => {
@@ -30645,6 +30674,7 @@ $('tabWrite').onclick = $('tabPreview').onclick = e => {
   $('tabWrite').setAttribute('aria-selected', String(!preview));
   $('tabPreview').setAttribute('aria-selected', String(preview));
   if (!preview) { cm.refresh(); cm.focus(); }
+  markHeads();
 };
 
 function changed(p) {
@@ -30787,6 +30817,7 @@ function followCursor() {
 // On the next frame: when the cursor was out of view, the editor has scrolled to it by then.
 let followFrame = 0;
 cm.on('cursorActivity', () => {
+  markHeads();
   cancelAnimationFrame(followFrame);
   followFrame = requestAnimationFrame(followCursor);
 });
