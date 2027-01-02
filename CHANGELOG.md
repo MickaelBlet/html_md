@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Icons for folders and pages in the page list.
 - Editable preview: while editing, the text of paragraphs, headings, code blocks and table cells (also inside HTML blocks such as `<center>`) can be typed in the preview, and is written back into the Markdown (links, images, maths and code inside are kept as they are).
 - Completion of link targets in the editor: typing `[[`, `![[`, `](` or `![](` (or Ctrl+Space) lists the pages, images and files of the wiki.
+- Setting **Open pages in the editor**: every page opened is shown in edit mode.
 - Setting **Show the .md extension**: page names in the page list, the breadcrumbs and the tab title keep their `.md`.
 - Setting **Preview on the left**: swaps the editor and the preview.
 - The editor underlines in red the links and images that point to no page or file.
