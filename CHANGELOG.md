@@ -7,10 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Task list checkboxes can be ticked in the preview: `[ ]` / `[x]` is written into the page.
 - Extended Markdown syntax (markdownguide.org cheat sheet): definition lists, `==highlight==`, `H~2~O` subscript, `X^2^` superscript, GitHub emoji shortcodes (`:smile:`, bundled gemoji data), custom heading ids (`## Title {#my-id}`).
 - Rename a page or a file (image, diagram, attached file) in place from the page list: button shown on hover, or F2.
 - Icons for folders and pages in the page list.
-- Editable preview: while editing, the text of paragraphs, headings, code blocks and table cells (also inside HTML blocks such as `<center>`) can be typed in the preview, and is written back into the Markdown (links, images, maths and code inside are kept as they are).
+- Editable preview: while editing, the text of paragraphs, headings, list items, code blocks and table cells (also inside HTML blocks such as `<center>`) can be typed in the preview, and is written back into the Markdown (links, images, maths and code inside are kept as they are).
 - Completion of link targets in the editor: typing `[[`, `![[`, `](` or `![](` (or Ctrl+Space) lists the pages, images and files of the wiki.
 - Setting **Open pages in the editor**: every page opened is shown in edit mode.
 - Setting **Show the .md extension**: page names in the page list, the breadcrumbs and the tab title keep their `.md`.
