@@ -232,7 +232,7 @@ body.wide .md, body.wide #backlinks { max-width: none; }
 .md > :first-child, .md > .ln:first-child + * { margin-top: 0; }
 .md .ln { display: none; }
 /* Paragraphs and headings typed in the preview (editablePreview) */
-.md .pv-edit { cursor: text; border-radius: 3px; outline: 1px solid transparent; outline-offset: 3px; }
+.md .pv-edit { cursor: text; outline: 1px solid transparent; outline-offset: 3px; }
 .md .pv-edit:hover { outline-color: var(--line); }
 .md .pv-edit:focus { outline: 2px solid var(--accent); }
 .md th.pv-edit, .md td.pv-edit { outline-offset: -2px; }
