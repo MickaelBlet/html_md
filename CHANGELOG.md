@@ -7,7 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- While editing, a small mark in the left margin of the preview shows the line of the editor cursor.
+- While editing, a small mark in the left margin of the preview shows the line of the editor cursor; its height is one line of the block there (heading, paragraph, code...), or the height of an image, diagram or display maths.
+- While editing, the table cell of the editor cursor is highlighted in the preview.
 - While editing, a click on a heading in the page list puts the editor cursor on its line, and the highlighted heading follows the cursor.
 - Task list checkboxes can be ticked in the preview: `[ ]` / `[x]` is written into the page.
 - Extended Markdown syntax (markdownguide.org cheat sheet): definition lists, `==highlight==`, `H~2~O` subscript, `X^2^` superscript, GitHub emoji shortcodes (`:smile:`, bundled gemoji data), custom heading ids (`## Title {#my-id}`).
